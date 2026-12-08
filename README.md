@@ -64,6 +64,8 @@ npm run dev
 | `public.has_first_admin()` | آیا ادمینی ثبت شده است (برای دکمهٔ یک‌بارهٔ فعال‌سازی مدیر) |
 | `public.consume_rate_limit(...)` | محدودیت نرخ مشترک بین نمونه‌ها |
 
+برای فهرست کارهای باقی‌مانده (کلید درگاه، دامنه، SMTP، ادمین اول) فایل [`docs/launch-checklist.md`](docs/launch-checklist.md) را ببینید.
+
 ## دیپلوی
 
 **Supabase:** پروژه را بسازید و مایگریشن‌ها را به‌ترتیب اعمال کنید؛ سپس در `Authentication → URL Configuration` مقدار *Site URL* و *Redirect URLs* را روی دامنهٔ سایت (و `http://localhost:3000/auth/callback` برای توسعه) تنظیم کنید.
