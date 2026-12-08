@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import { ArrowLeft, CheckCircle2, LogOut, ShieldCheck, UserCheck } from "lucide-react"
 import { siteContent } from "@/lib/data"
 import { useSession } from "@/components/providers/SessionProvider"
+import { sendMagicLink } from "@/lib/data/repository"
 import Logo from "@/components/site/Logo"
 import Wordmark from "@/components/site/Wordmark"
 
@@ -14,6 +15,23 @@ export default function LoginPage() {
   const { user, authReady, isAdmin, publicProfile, signInWithGoogle, signOutUser } = useSession()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
+  const [email, setEmail] = useState("")
+  const [linkSent, setLinkSent] = useState(false)
+  const [sendingLink, setSendingLink] = useState(false)
+
+  async function handleMagicLink(event: React.FormEvent) {
+    event.preventDefault()
+    setError("")
+    setSendingLink(true)
+    try {
+      await sendMagicLink(email, "/dashboard")
+      setLinkSent(true)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "ارسال لینک ورود انجام نشد. دوباره تلاش کنید.")
+    } finally {
+      setSendingLink(false)
+    }
+  }
 
   async function handleGoogleLogin() {
     setError("")
@@ -101,17 +119,68 @@ export default function LoginPage() {
                 ورود به حساب کاربری
               </h1>
               <p className="mt-2 text-[12.5px] leading-7 text-slate-500">
-                برای ثبت سفارش، مشاهدهٔ اکانت‌های تحویل‌شده و پیگیری تیکت‌ها با حساب گوگل خود وارد شوید.
+                برای ثبت سفارش، مشاهدهٔ اکانت‌های تحویل‌شده و پیگیری تیکت‌ها وارد شوید. ورود با ایمیل
+                (بدون رمز) سریع‌ترین راه است.
               </p>
 
               <div className="mt-6 rounded-3xl border border-[#1b39f5]/12 bg-white p-6 shadow-[0_20px_44px_-34px_rgba(27,57,245,0.45)]">
+                {linkSent ? (
+                  <div className="text-center">
+                    <CheckCircle2 className="mx-auto h-9 w-9 text-[#46A171]" />
+                    <p className="mt-3 text-[13px] font-bold text-[#0a1b33]">لینک ورود ارسال شد</p>
+                    <p className="mt-2 text-[11.5px] leading-6 text-slate-500">
+                      ایمیل <span className="font-latin" dir="ltr">{email}</span> را بررسی کنید و روی
+                      لینک ورود بزنید. اگر ایمیل را نمی‌بینید، پوشهٔ هرزنامه را هم چک کنید.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setLinkSent(false)}
+                      className="mt-4 text-[11.5px] font-semibold text-[#1b39f5]"
+                    >
+                      استفاده از ایمیل دیگر
+                    </button>
+                  </div>
+                ) : (
+                  <form onSubmit={handleMagicLink}>
+                    <label className="block">
+                      <span className="text-[12px] font-semibold text-[#0a1b33]">ایمیل</span>
+                      <input
+                        type="email"
+                        required
+                        value={email}
+                        onChange={(event) => setEmail(event.target.value)}
+                        placeholder="you@example.com"
+                        dir="ltr"
+                        autoComplete="email"
+                        className="font-latin mt-2 w-full rounded-2xl border border-[#1b39f5]/12 bg-[#1b39f5]/4 px-4 py-3 text-right text-[12px] text-[#0a1b33] outline-none transition-all placeholder:text-slate-400 focus:border-[#1b39f5]/45 focus:bg-white focus:shadow-[0_0_0_4px_rgba(27,57,245,0.1)]"
+                      />
+                    </label>
+                    <button
+                      type="submit"
+                      disabled={sendingLink || !authReady}
+                      className="glass-solid mt-3 flex w-full items-center justify-center gap-2.5 rounded-full py-3.5 text-[13px] font-semibold disabled:opacity-60"
+                    >
+                      {sendingLink ? "در حال ارسال لینک…" : "ارسال لینک ورود به ایمیل"}
+                    </button>
+                    <p className="mt-3 text-center text-[11px] leading-6 text-slate-400">
+                      بدون رمز عبور؛ لینک یک‌بارمصرف به ایمیل شما ارسال می‌شود.
+                    </p>
+                  </form>
+                )}
+
+                <div className="my-4 flex items-center gap-3">
+                  <span className="h-px flex-1 bg-slate-200/70" />
+                  <span className="text-[10.5px] text-slate-400">یا</span>
+                  <span className="h-px flex-1 bg-slate-200/70" />
+                </div>
+
                 <button
                   type="button"
                   onClick={handleGoogleLogin}
                   disabled={busy || !authReady}
-                  className="glass-solid flex w-full items-center justify-center gap-2.5 rounded-full py-3.5 text-[13px] font-semibold disabled:opacity-60"
+                  className="glass-plate flex w-full items-center justify-center gap-2.5 rounded-full py-3 text-[12.5px] font-semibold text-[#1b39f5] disabled:opacity-60"
                 >
-                  {busy ? "در حال اتصال به گوگل…" : "ورود / ثبت‌نام با حساب گوگل"}
+                  {busy ? "در حال اتصال به گوگل…" : "ورود با حساب گوگل"}
                 </button>
 
                 {error ? (
@@ -129,7 +198,7 @@ export default function LoginPage() {
 
           <p className="mt-5 flex items-center justify-center gap-1.5 text-[11px] text-slate-400">
             <ShieldCheck className="h-3.5 w-3.5 text-[#1b39f5]" />
-            ورود امن و رمزنگاری‌شده با حساب گوگل
+            ورود امن با لینک ایمیل یا حساب گوگل
           </p>
         </div>
       </div>
