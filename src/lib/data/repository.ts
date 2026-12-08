@@ -1355,3 +1355,24 @@ export async function checkCatalogSeeded(): Promise<boolean> {
 export function getSessionEmail(session: Session | null): string {
   return session?.user?.email ?? ""
 }
+
+/* -------------------------------------------------------------------------- */
+/*  passwordless email sign-in (magic link) — no OAuth app required            */
+/* -------------------------------------------------------------------------- */
+
+export async function sendMagicLink(email: string, nextPath = "/dashboard"): Promise<void> {
+  const clean = email.trim().toLowerCase()
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(clean)) {
+    throw new Error("ایمیل وارد شده معتبر نیست.")
+  }
+  const origin = typeof window === "undefined" ? "" : window.location.origin
+  const safeNext = nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : "/dashboard"
+  const { error } = await getSupabaseBrowserClient().auth.signInWithOtp({
+    email: clean,
+    options: {
+      emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(safeNext)}`,
+      shouldCreateUser: true,
+    },
+  })
+  if (error) throw new Error(error.message)
+}
