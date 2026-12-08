@@ -2,9 +2,10 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { ChevronLeft, ShieldAlert } from "lucide-react"
 import { useSession } from "@/components/providers/SessionProvider"
+import { hasFirstAdmin } from "@/lib/data/repository"
 import Logo from "@/components/site/Logo"
 import Wordmark from "@/components/site/Wordmark"
 import { cn } from "@/lib/utils"
@@ -23,9 +24,40 @@ export default function PanelShell({
   children: React.ReactNode
 }) {
   const pathname = usePathname()
-  const { user, authReady, isAdmin, publicProfile, signInWithGoogle } = useSession()
+  const { user, authReady, isAdmin, publicProfile, signInWithGoogle, claimAdmin } = useSession()
   const [signingIn, setSigningIn] = useState(false)
   const [authError, setAuthError] = useState("")
+  const [noAdminYet, setNoAdminYet] = useState(false)
+  const [claiming, setClaiming] = useState(false)
+
+  /* Show a one-time "claim the admin role" action on a fresh deployment. */
+  useEffect(() => {
+    if (!user || isAdmin) {
+      setNoAdminYet(false)
+      return
+    }
+    let active = true
+    hasFirstAdmin().then((exists) => {
+      if (active) setNoAdminYet(!exists)
+    })
+    return () => {
+      active = false
+    }
+  }, [user, isAdmin])
+
+  async function handleClaimAdmin() {
+    setAuthError("")
+    setClaiming(true)
+    try {
+      const ok = await claimAdmin()
+      if (!ok) setAuthError("ثبت نقش مدیر انجام نشد. ممکن است قبلاً مدیری ثبت شده باشد.")
+      else setNoAdminYet(false)
+    } catch {
+      setAuthError("ثبت نقش مدیر انجام نشد. دوباره تلاش کنید.")
+    } finally {
+      setClaiming(false)
+    }
+  }
 
   const isAdminRoute = pathname.startsWith("/admin")
   const displayName = publicProfile?.displayName || user?.displayName || "کاربر مهمان"
@@ -59,8 +91,8 @@ export default function PanelShell({
         </h2>
         <p className="mt-2 text-[12px] leading-7 text-slate-500">
           {isAdminRoute
-            ? "برای دسترسی به مدیریت محصولات، سفارش‌ها و تنظیمات دیتابیس، ابتدا با حساب گوگل مدیر وارد شوید."
-            : "برای مشاهدهٔ سفارش‌ها، کیف پول و تیکت‌ها با حساب گوگل خود وارد شوید."}
+            ? "برای دسترسی به مدیریت محصولات، سفارش‌ها و تنظیمات، ابتدا با حساب مدیر وارد شوید."
+            : "برای مشاهدهٔ سفارش‌ها، کیف پول و تیکت‌ها وارد حساب خود شوید."}
         </p>
         {authError ? (
           <p className="mt-3 rounded-2xl bg-[#FDF1EF] px-4 py-2 text-[11.5px] font-semibold text-[#A8382C]">
@@ -74,7 +106,7 @@ export default function PanelShell({
             disabled={signingIn}
             className="glass-solid rounded-full px-6 py-2.5 text-[12.5px] font-semibold disabled:opacity-60"
           >
-            {signingIn ? "در حال ورود…" : "ورود با حساب گوگل"}
+            {signingIn ? "در حال ورود…" : "ورود به حساب"}
           </button>
           <Link
             href="/login"
@@ -95,6 +127,22 @@ export default function PanelShell({
         <p className="mt-2 text-[12px] leading-7 text-slate-500">
           حساب فعلی ({user.email}) نقش مدیر کل ندارد.
         </p>
+        {noAdminYet ? (
+          <div className="mt-4 rounded-2xl border border-[#1b39f5]/15 bg-[#f4f6ff] p-4">
+            <p className="text-[11.5px] leading-6 text-slate-600">
+              هنوز هیچ مدیری برای این فروشگاه ثبت نشده است. اگر شما صاحب فروشگاه هستید، همین حالا
+              نقش مدیر کل را برای حساب خود فعال کنید.
+            </p>
+            <button
+              type="button"
+              onClick={() => void handleClaimAdmin()}
+              disabled={claiming}
+              className="glass-solid mt-3 rounded-full px-5 py-2.5 text-[12px] font-semibold disabled:opacity-60"
+            >
+              {claiming ? "در حال فعال‌سازی…" : "فعال‌سازی نقش مدیر کل"}
+            </button>
+          </div>
+        ) : null}
         <div className="mt-5 flex justify-center gap-2.5">
           <Link href="/dashboard" className="glass-solid rounded-full px-6 py-2.5 text-[12px] font-semibold">
             پنل کاربری

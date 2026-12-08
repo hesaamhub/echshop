@@ -351,6 +351,17 @@ export async function checkIsAdmin(user: AppUser | AppUser["id"] | null): Promis
 }
 
 /** One-time bootstrap: the first logged-in user can claim admin when no admin exists. */
+/** True once any admin exists — used to show the one-time "claim admin" action. */
+export async function hasFirstAdmin(): Promise<boolean> {
+  try {
+    const { data, error } = await getSupabaseBrowserClient().rpc("has_first_admin")
+    if (error) return true
+    return Boolean(data)
+  } catch {
+    return true
+  }
+}
+
 export async function claimFirstAdmin(): Promise<boolean> {
   const { data, error } = await getSupabaseBrowserClient().rpc("claim_first_admin")
   if (error) throw error
