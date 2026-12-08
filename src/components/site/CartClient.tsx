@@ -1,63 +1,92 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react"
 import BrandIcon from "@/components/site/BrandIcon"
-import { useFirebase } from "@/components/providers/FirebaseProvider"
+import { useSession } from "@/components/providers/SessionProvider"
 import { useCart } from "@/lib/cartStore"
-import { lookupDiscount } from "@/lib/firebase/repository"
-import { useCatalog } from "@/lib/firebase/useCatalog"
-import { computeDiscountAmount } from "@/lib/firebase/validators"
+import { priceCart, type PricedCart } from "@/lib/data/repository"
+import { useCatalog } from "@/lib/data/useCatalog"
 import { deliveryLabels } from "@/lib/types"
 import { num, toman } from "@/lib/utils"
 
-export default function CartClient() {
-  const { user } = useFirebase()
-  const { products } = useCatalog()
-  const { lines, subtotal, discount, total, appliedDiscount, updateQty, remove, applyDiscount } =
-    useCart(products)
-  const [codeInput, setCodeInput] = useState(appliedDiscount?.code ?? "")
-  const [discountMsg, setDiscountMsg] = useState("")
-  const [discountError, setDiscountError] = useState("")
-  const [checkingCode, setCheckingCode] = useState(false)
+function discountMessage(cart: PricedCart | null): { text: string; ok: boolean } | null {
+  if (!cart || !cart.discountReason) return null
+  switch (cart.discountReason) {
+    case "NOT_FOUND":
+      return { ok: false, text: "این کد تخفیف وجود ندارد. املای آن را بررسی کنید." }
+    case "INACTIVE":
+      return { ok: false, text: "این کد تخفیف غیرفعال شده است." }
+    case "EXPIRED":
+      return { ok: false, text: "مهلت استفاده از این کد تخفیف به پایان رسیده است." }
+    case "LIMIT_REACHED":
+      return { ok: false, text: "ظرفیت استفاده از این کد تخفیف تکمیل شده است." }
+    case "MIN_ORDER":
+      return {
+        ok: false,
+        text: `این کد برای سبدهای بالای ${toman(cart.discountMinOrder ?? 0)} تومان است.`,
+      }
+    case "FIRST_PURCHASE_ONLY":
+      return { ok: false, text: "این کد فقط برای اولین خرید قابل استفاده است." }
+    default:
+      return null
+  }
+}
 
-  async function handleApplyDiscount() {
-    setDiscountMsg("")
-    setDiscountError("")
+export default function CartClient() {
+  const { user } = useSession()
+  const { products } = useCatalog()
+  const { items, lines, appliedDiscount, updateQty, remove, applyDiscount } = useCart(products)
+  const [codeInput, setCodeInput] = useState(appliedDiscount?.code ?? "")
+  const [checkingCode, setCheckingCode] = useState(false)
+  const [priced, setPriced] = useState<PricedCart | null>(null)
+  const [priceError, setPriceError] = useState("")
+  const requestIdRef = useRef(0)
+
+  /* Totals always come from the server (`app.price_cart`) — the browser no longer
+     computes discounts or prices, so a tampered localStorage cannot change what
+     the user is charged. */
+  useEffect(() => {
+    if (items.length === 0) {
+      setPriced(null)
+      return
+    }
+    const requestId = ++requestIdRef.current
+    let cancelled = false
+    setCheckingCode(true)
+    priceCart(items, appliedDiscount?.code ?? undefined)
+      .then((result) => {
+        if (cancelled || requestId !== requestIdRef.current) return
+        setPriced(result)
+        setPriceError("")
+      })
+      .catch(() => {
+        if (cancelled || requestId !== requestIdRef.current) return
+        setPriceError("محاسبهٔ سبد خرید ممکن نشد. اتصال خود را بررسی کنید.")
+      })
+      .finally(() => {
+        if (cancelled || requestId !== requestIdRef.current) return
+        setCheckingCode(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [items, appliedDiscount?.code])
+
+  const subtotal = priced?.subtotal ?? lines.reduce((sum, line) => sum + line.plan.price * line.quantity, 0)
+  const discount = priced?.discountAmount ?? 0
+  const total = priced?.total ?? Math.max(0, subtotal - discount)
+  const notice = discountMessage(priced)
+  const appliedOk = Boolean(priced?.discountCode)
+
+  function handleApplyDiscount() {
     const clean = codeInput.trim().toUpperCase()
     if (!clean) {
-      setDiscountError("کد تخفیف را وارد کنید.")
+      applyDiscount(null)
       return
     }
-    if (!user) {
-      setDiscountError("برای بررسی کد تخفیف، ابتدا وارد حساب کاربری شوید.")
-      return
-    }
-    setCheckingCode(true)
-    try {
-      const found = await lookupDiscount(clean)
-      if (!found || !found.isActive) {
-        setDiscountError("کد تخفیف معتبر نیست یا منقضی شده است.")
-        return
-      }
-      const computed = computeDiscountAmount(subtotal, found)
-      if (computed <= 0) {
-        setDiscountError(`حداقل مبلغ سبد برای این کد ${toman(found.minOrder)} تومان است.`)
-        return
-      }
-      applyDiscount({
-        code: found.code,
-        type: found.type,
-        value: found.value,
-        minOrder: found.minOrder,
-      })
-      setDiscountMsg(`کد ${found.code} با موفقیت اعمال شد (${toman(computed)} تومان تخفیف).`)
-    } catch {
-      setDiscountError("بررسی کد تخفیف ممکن نشد. دوباره تلاش کنید.")
-    } finally {
-      setCheckingCode(false)
-    }
+    applyDiscount({ code: clean })
   }
 
   if (lines.length === 0) {
@@ -172,7 +201,6 @@ export default function CartClient() {
                 onClick={() => {
                   applyDiscount(null)
                   setCodeInput("")
-                  setDiscountMsg("")
                 }}
                 className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-500 hover:bg-red-50 hover:text-[#A8382C]"
               >
@@ -180,11 +208,16 @@ export default function CartClient() {
               </button>
             ) : null}
           </div>
-          {discountMsg ? (
-            <p className="mt-2.5 text-[11.5px] font-semibold text-[#2F7A50]">{discountMsg}</p>
+          {appliedOk && !notice ? (
+            <p className="mt-2.5 text-[11.5px] font-semibold text-[#2F7A50]">
+              کد {priced?.discountCode} اعمال شد؛ {toman(discount)} تومان تخفیف.
+            </p>
           ) : null}
-          {discountError ? (
-            <p className="mt-2.5 text-[11.5px] font-semibold text-[#A8382C]">{discountError}</p>
+          {notice ? (
+            <p className="mt-2.5 text-[11.5px] font-semibold text-[#A8382C]">{notice.text}</p>
+          ) : null}
+          {priceError ? (
+            <p className="mt-2.5 text-[11.5px] font-semibold text-[#A8382C]">{priceError}</p>
           ) : null}
         </div>
       </div>
@@ -207,10 +240,10 @@ export default function CartClient() {
           </span>
         </div>
         <Link
-          href="/checkout"
+          href={user ? "/checkout" : "/login?next=/checkout"}
           className="glass-solid mt-5 block rounded-full py-3.5 text-center text-[13px] font-semibold"
         >
-          ادامهٔ فرایند خرید
+          {user ? "ادامهٔ فرایند خرید" : "ورود و ادامهٔ خرید"}
         </Link>
         <Link
           href="/products"

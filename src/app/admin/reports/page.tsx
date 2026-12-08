@@ -10,10 +10,10 @@ import {
   fetchAllUsersAsAdmin,
   fetchInventoryItems,
   fetchProducts,
-  type FirestoreInventoryItem,
-  type FirestoreOrder,
-  type FirestoreTicket,
-} from "@/lib/firebase/repository"
+  type DbInventoryItem,
+  type DbOrder,
+  type DbTicket,
+} from "@/lib/data/repository"
 import { deliveryLabels, orderStatusLabels, ticketStatusLabels, type DeliveryMethod, type Product } from "@/lib/types"
 import { resolveLoadingPhase } from "@/lib/ui/loadingState"
 import { faDate, toman } from "@/lib/utils"
@@ -21,10 +21,10 @@ import { faDate, toman } from "@/lib/utils"
 const deliveryOrder: DeliveryMethod[] = ["stock", "api", "upgrade", "gift_code", "manual", "scheduled"]
 
 export default function AdminReportsPage() {
-  const [orders, setOrders] = useState<FirestoreOrder[]>([])
+  const [orders, setOrders] = useState<DbOrder[]>([])
   const [products, setProducts] = useState<Product[]>([])
-  const [tickets, setTickets] = useState<FirestoreTicket[]>([])
-  const [inventory, setInventory] = useState<FirestoreInventoryItem[]>([])
+  const [tickets, setTickets] = useState<DbTicket[]>([])
+  const [inventory, setInventory] = useState<DbInventoryItem[]>([])
   const [userCount, setUserCount] = useState(0)
   const [loading, setLoading] = useState(true)
   const [hasLoadedOnce, setHasLoadedOnce] = useState(false)

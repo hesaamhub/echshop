@@ -16,7 +16,7 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react"
-import { useFirebase } from "@/components/providers/FirebaseProvider"
+import { useSession } from "@/components/providers/SessionProvider"
 import { cn, num, toman } from "@/lib/utils"
 
 type PanelItem = {
@@ -36,7 +36,7 @@ export default function PanelMenu({
   unreadNotifications?: number
   variant?:"desktop" |"mobile"
 }) {
-  const { user, publicProfile, privateProfile, isAdmin, signOutUser } = useFirebase()
+  const { user, publicProfile, privateProfile, isAdmin, signOutUser } = useSession()
 
   const displayName = publicProfile?.displayName || user?.displayName || "کاربر اچ‌شاپ"
   const email = privateProfile?.email || user?.email || ""

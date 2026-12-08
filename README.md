@@ -4,33 +4,72 @@
 
 ## تکنولوژی
 
-- **Next.js 15** (App Router)
-- **TypeScript**
-- **Tailwind CSS v4**
-- **Motion** برای انیمیشن
-- **lucide-react** برای آیکون‌ها
+- **Next.js 15** (App Router) + **React 19** + **TypeScript**
+- **Tailwind CSS v4** و **Motion** برای انیمیشن
+- **Supabase** برای احراز هویت، دیتابیس Postgres و قوانین RLS (بدون Firebase)
 - فونت **Vazirmatn** برای فارسی و **Sora** برای اعداد و متن لاتین
 
 ## اجرای محلی
 
 ```bash
 npm install
+cp .env.example .env.local   # مقادیر Supabase و درگاه را پر کنید
 npm run dev
 ```
 
 سپس نشانی `http://localhost:3000` را باز کنید.
 
-## دیپلوی روی Vercel
+اسکریپت‌های کمکی:
 
-1. با حساب گیت‌هاب خود در [vercel.com](https://vercel.com) وارد شوید.
-2. گزینهٔ **Add New → Project** و سپس **Import** مخزن `echshop` را انتخاب کنید.
-3. بدون تغییر تنظیمات، دکمهٔ **Deploy** را بزنید. متغیر محیطی لازم نیست.
+| دستور | کار |
+| --- | --- |
+| `npm run dev` | اجرای محلی |
+| `npm run typecheck` | بررسی تایپ‌ها |
+| `npm run lint` | ESLint |
+| `npm test` | تست‌های واحد (node:test) |
+| `npm run verify` | typecheck + تست |
+| `npm run build` | بیلد پروداکشن |
 
-لینک یک‌کلیکی:
+## دیتابیس و امنیت
 
-```
-https://vercel.com/new/clone?repository-url=https://github.com/hesaamhub/echshop
-```
+کل دیتابیس در `supabase/migrations/` تعریف شده و با Supabase CLI یا SQL Editor روی پروژه اعمال می‌شود:
+
+| فایل | محتوا |
+| --- | --- |
+| `0001_initial_schema.sql` | ۲۰ جدول، RLS، و توابع `app.*` |
+| `0002_seed_catalog.sql` | کاتالوگ اولیه (۳۲ محصول، ۹ دسته، ۴ مقاله، تنظیمات، کدهای تخفیف) |
+| `0003_public_rpc_and_hardening.sql` | wrapperهای `public.*` برای RPC، سخت‌سازی ویو، حذف `app_probe` |
+| `0004_inventory_reservation.sql` | رزرو اتمیک موجودی هنگام ثبت سفارش |
+| `0005_fulfilment_reserved_inventory.sql` | تحویل از موجودی رزروشده و شمارش یک‌بارهٔ تخفیف |
+| `0006_discount_reasons.sql` | دلیل رد کد تخفیف (`discountReason`) |
+| `0007_public_insert_hardening.sql` | محدودیت طول و اعتبار ایمیل برای فرم‌های عمومی |
+
+قواعد امنیتی کلیدی:
+
+- قیمت، تخفیف و موجودی فقط سمت سرور محاسبه می‌شوند (`app.price_cart`, `app.create_orders`). مرورگر هیچ مبلغی ارسال نمی‌کند.
+- پرداخت با `app.mark_payment_paid` و ایندکس یکتای `payment_events.event_id` به‌صورت idempotent ثبت می‌شود؛ هم callback و هم webhook همین مسیر را صدا می‌زنند.
+- RLS روی تمام ۲۰ جدول فعال است؛ `orders` و `payment_intents` هیچ مسیر INSERT/UPDATE از سمت کاربر ندارند.
+- محدودیت نرخ با `app.consume_rate_limit` روی ساخت سفارش، ساخت پرداخت و چت هوش مصنوعی اعمال می‌شود.
+- خروجی HTML کاربر با allow-list + DOMPurify پاک می‌شود و JSON-LD با `serializeJsonLd` ایمن می‌شود.
+
+### ساختار توابع دیتابیس
+
+| تابع | نقش |
+| --- | --- |
+| `public.price_cart(items, code, user)` | محاسبهٔ قیمت و اعتبار کد تخفیف |
+| `public.create_orders(items, customer, code)` | ثبت سفارش‌های سبد + رزرو موجودی |
+| `public.mark_payment_paid(...)` | تایید پرداخت، تحویل، اعلان (فقط service role) |
+| `public.credit_wallet(user, amount, note)` | شارژ کیف پول (فقط ادمین) |
+| `public.claim_first_admin()` | تبدیل اولین کاربر به ادمین |
+| `public.consume_rate_limit(...)` | محدودیت نرخ مشترک بین نمونه‌ها |
+
+## دیپلوی
+
+**Supabase:** پروژه را بسازید و مایگریشن‌ها را به‌ترتیب اعمال کنید؛ سپس در `Authentication → URL Configuration` مقدار *Site URL* و *Redirect URLs* را روی دامنهٔ سایت (و `http://localhost:3000/auth/callback` برای توسعه) تنظیم کنید و provider گوگل را فعال کنید.
+
+**Vercel:** متغیرهای `.env.example` را در Project Settings → Environment Variables وارد کنید و دیپلوی کنید. مسیر بازگشت درگاه پرداخت به‌صورت خودکار از `APP_URL` ساخته می‌شود.
+
+پس از اولین ورود، با فراخوانی `public.claim_first_admin()` (یا `POST` از پنل) اولین کاربر ادمین می‌شود؛ ادمین‌های بعدی در جدول `admin_roles` ثبت می‌شوند.
 
 ## ساختار صفحه‌ها
 
@@ -69,5 +108,6 @@ https://vercel.com/new/clone?repository-url=https://github.com/hesaamhub/echshop
 
 ## وضعیت فعلی
 
-- داده‌ها فعلاً نمونه و در `src/lib/data.ts` قرار دارند؛ مرحلهٔ بعد اتصال به دیتابیس است.
-- درگاه پرداخت طبق خواستهٔ شما بعداً تنظیم می‌شود (ساختار فیلدها در تنظیمات مدیریت آماده است).
+- کاتالوگ، کاربران، سفارش‌ها، تیکت‌ها، کیف پول و تنظیمات روی Supabase (Postgres + RLS) ذخیره می‌شوند؛ `src/lib/data.ts` فقط به‌عنوان دادهٔ پیش‌فرض/فالبک بیلد استفاده می‌شود.
+- پرداخت آنلاین با درگاه تتراپی پیاده‌سازی شده است؛ برای فعال‌سازی، `TETRAPAY_API_KEY` و `TETRAPAY_WEBHOOK_SECRET` را تنظیم کنید و آدرس `https://<domain>/api/payments/tetrapay/webhook` را در پنل درگاه ثبت کنید.
+- بدون درگاه، سفارش با وضعیت «در انتظار پرداخت» ثبت می‌شود و ادمین می‌تواند آن را دستی تایید/تحویل دهد.

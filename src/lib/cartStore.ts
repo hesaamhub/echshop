@@ -99,11 +99,13 @@ function writeStoredCart(items: StoredCartItem[]) {
   window.dispatchEvent(new Event(CART_EVENT))
 }
 
+/**
+ * Only the code is stored. The amount, validity and eligibility of a discount
+ * are decided server-side by `app.price_cart`, so nothing here can be tampered
+ * with to get a bigger discount.
+ */
 export type AppliedDiscount = {
   code: string
-  type: "percent" | "fixed"
-  value: number
-  minOrder: number
 }
 
 function readStoredDiscount(): AppliedDiscount | null {
@@ -179,15 +181,9 @@ export function useCart(catalog: Product[] = products) {
   }, [])
 
   const lines = resolveCartLines(items, catalog)
-  const rawSubtotal = lines.reduce((sum, line) => sum + line.plan.price * line.quantity, 0)
-  let discountAmount = 0
-  if (appliedDiscount && rawSubtotal >= appliedDiscount.minOrder) {
-    discountAmount =
-      appliedDiscount.type === "percent"
-        ? Math.round((rawSubtotal * Math.min(100, Math.max(0, appliedDiscount.value))) / 100)
-        : Math.round(appliedDiscount.value)
-  }
-  const totals = computeCartTotals(lines, discountAmount)
+  // Local totals are a display fallback only; the authoritative numbers come
+  // from `priceCart()` in the components that need to show money.
+  const totals = computeCartTotals(lines, 0)
 
   return {
     items,

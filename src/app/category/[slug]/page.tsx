@@ -3,7 +3,7 @@ import { notFound } from "next/navigation"
 import Shell from "@/components/site/Shell"
 import ProductCard from "@/components/site/ProductCard"
 import { categories, getCategory, productsByCategory } from "@/lib/data"
-import { resolveSiteUrl } from "@/lib/seo/structuredData"
+import { resolveSiteUrl, serializeJsonLd } from "@/lib/seo/structuredData"
 
 const SITE_URL = resolveSiteUrl()
 
@@ -67,7 +67,7 @@ export default async function CategoryPage({
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
 
       <Shell

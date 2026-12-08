@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import {
   CheckCircle2,
@@ -10,10 +10,11 @@ import {
   Wallet,
   Zap,
 } from "lucide-react"
-import { useFirebase } from "@/components/providers/FirebaseProvider"
+import { useSession } from "@/components/providers/SessionProvider"
 import { useCart } from "@/lib/cartStore"
-import { createOrder } from "@/lib/firebase/repository"
-import { useCatalog } from "@/lib/firebase/useCatalog"
+import { priceCart, type PricedCart } from "@/lib/data/repository"
+import { useCatalog } from "@/lib/data/useCatalog"
+import { supabase } from "@/lib/supabase/client"
 import type { PaymentGatewayId } from "@/lib/payments/types"
 import { toman } from "@/lib/utils"
 
@@ -24,10 +25,19 @@ type GatewayStatusMap = {
   }
 }
 
+/**
+ * Checkout flow (rewritten):
+ *  1. `POST /api/orders/create` creates ONE order for the whole cart through
+ *     `app.create_orders` — prices, discounts and stock reservation are all
+ *     decided in Postgres. The browser never sends an amount.
+ *  2. `POST /api/payments/create` reads the amount back from those orders and
+ *     opens the gateway.
+ * The cart is cleared only after the server confirmed the order.
+ */
 export default function CheckoutClient() {
-  const { user, authReady, publicProfile, privateProfile, signInWithGoogle } = useFirebase()
-  const { products, fromFirestore } = useCatalog()
-  const { lines, subtotal, discount, total, appliedDiscount, clear } = useCart(products)
+  const { user, authReady, publicProfile, privateProfile, signInWithGoogle } = useSession()
+  const { products } = useCatalog()
+  const { items, lines, appliedDiscount, clear } = useCart(products)
 
   const [customerName, setCustomerName] = useState("")
   const [customerPhone, setCustomerPhone] = useState("")
@@ -41,10 +51,32 @@ export default function CheckoutClient() {
   const [error, setError] = useState("")
   const [gatewayNotice, setGatewayNotice] = useState("")
   const [createdOrders, setCreatedOrders] = useState<string[]>([])
+  const [priced, setPriced] = useState<PricedCart | null>(null)
+  const pricedRequestRef = useRef(0)
+
+  /* authoritative totals for the summary panel */
+  useEffect(() => {
+    if (items.length === 0) {
+      setPriced(null)
+      return
+    }
+    const requestId = ++pricedRequestRef.current
+    let cancelled = false
+    priceCart(items, appliedDiscount?.code ?? undefined)
+      .then((result) => {
+        if (!cancelled && requestId === pricedRequestRef.current) setPriced(result)
+      })
+      .catch(() => {
+        if (!cancelled && requestId === pricedRequestRef.current) setPriced(null)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [items, appliedDiscount?.code])
 
   useEffect(() => {
     let active = true
-    fetch("/api/payments/gateways", { cache:"no-store" })
+    fetch("/api/payments/gateways", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!active || !data?.gateways) return
@@ -90,7 +122,7 @@ export default function CheckoutClient() {
       setError("برای ثبت سفارش ابتدا وارد حساب کاربری شوید.")
       return
     }
-    if (lines.length === 0) {
+    if (items.length === 0) {
       setError("سبد خرید شما خالی است.")
       return
     }
@@ -106,53 +138,67 @@ export default function CheckoutClient() {
       setError("پذیرش قوانین و شرایط گارانتی الزامی است.")
       return
     }
-    if (!fromFirestore) {
-      setError(
-        "کاتالوگ محصولات هنوز در دیتابیس ثبت نشده است. مدیر سایت باید از بخش مدیریت، مقداردهی اولیه دیتابیس را اجرا کند.",
-      )
-      return
-    }
 
     setBusy(true)
     try {
-      const orderNumbers: string[] = []
-      const payableAmount = total || subtotal
-      for (let i = 0; i < lines.length; i++) {
-        const line = lines[i]
-        const lineSubtotal = line.plan.price * line.quantity
-        const lineDiscount = i === 0 ? Math.min(lineSubtotal, discount) : 0
-        const orderId = await createOrder({
-          userId: user.uid,
-          customerName,
-          customerEmail,
-          customerPhone,
-          productId: line.product.id,
-          productTitle: line.product.title,
-          planId: line.plan.id,
-          planTitle: line.plan.title,
-          delivery: line.plan.delivery,
-          quantity: line.quantity,
-          amount: Math.max(0, lineSubtotal - lineDiscount),
-          discountAmount: lineDiscount,
-          discountCode: appliedDiscount?.code ?? "",
-          paymentMethod:"gateway",
-        })
-        orderNumbers.push(orderId)
+      const {
+        data: { session },
+      } = await supabase.auth.getSession()
+      const accessToken = session?.access_token
+      if (!accessToken) {
+        setError("نشست شما منقضی شده است. دوباره وارد شوید.")
+        return
+      }
+      const authHeaders = {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${accessToken}`,
       }
 
-      const primaryOrderId = orderNumbers[0] || `ECH-${Date.now()}`
+      const orderRes = await fetch("/api/orders/create", {
+        method: "POST",
+        headers: authHeaders,
+        credentials: "include",
+        body: JSON.stringify({
+          items,
+          customerName: customerName.trim(),
+          customerEmail: customerEmail.trim(),
+          customerPhone: customerPhone.trim(),
+          discountCode: appliedDiscount?.code ?? null,
+        }),
+      })
+
+      const orderData = (await orderRes.json().catch(() => ({}))) as {
+        ok?: boolean
+        code?: string
+        error?: string
+        order?: {
+          checkoutGroup: string
+          orderNumbers: string[]
+          total: number
+          discountAmount: number
+        }
+      }
+
+      if (!orderRes.ok || !orderData.ok || !orderData.order) {
+        setError(orderData.error || "ثبت سفارش انجام نشد. دوباره تلاش کنید.")
+        return
+      }
+
+      const order = orderData.order
+      setCreatedOrders(order.orderNumbers)
+      // the cart is only cleared once the server has durably created the orders
+      clear()
+
       const payRes = await fetch("/api/payments/create", {
-        method:"POST",
-        headers: {"Content-Type":"application/json" },
-        credentials:"include",
+        method: "POST",
+        headers: authHeaders,
+        credentials: "include",
         body: JSON.stringify({
           gateway: selectedGateway,
-          orderId: primaryOrderId,
-          amountToman: payableAmount,
+          checkoutGroup: order.checkoutGroup,
           payerName: customerName.trim(),
           payerEmail: customerEmail.trim(),
           payerPhone: customerPhone.trim(),
-          description:`خرید ${lines.map((l) => l.product.title).join("،").slice(0, 180)}`,
         }),
       })
 
@@ -163,14 +209,11 @@ export default function CheckoutClient() {
         error?: string
       }
 
-      clear()
-
       if (payRes.ok && payData.ok && payData.paymentUrl) {
         window.location.assign(payData.paymentUrl)
         return
       }
 
-      setCreatedOrders(orderNumbers)
       if (payData.code === "GATEWAY_NOT_CONFIGURED") {
         setGatewayNotice(
           payData.error ||
@@ -181,13 +224,8 @@ export default function CheckoutClient() {
           `سفارش شما با موفقیت ثبت شد، اما اتصال به درگاه پرداخت برقرار نشد: ${payData.error}`,
         )
       }
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : ""
-      setError(
-        msg.includes("permission-denied")
-          ? "ثبت سفارش در سرور مجاز نشد. مطمئن شوید محصولات در دیتابیس مقداردهی شده‌اند."
-          : "خطا در ثبت سفارش. دوباره تلاش کنید.",
-      )
+    } catch {
+      setError("خطا در ثبت سفارش. دوباره تلاش کنید.")
     } finally {
       setBusy(false)
     }
@@ -405,27 +443,27 @@ export default function CheckoutClient() {
           پرداخت نهایی
         </h2>
         <div className="mt-4 space-y-2 border-b border-slate-100 pb-3 text-[12px] text-slate-500">
-          {lines.map((line) => (
-            <div key={`${line.product.id}-${line.plan.id}`} className="flex justify-between gap-2">
+          {(priced?.lines ?? []).map((line) => (
+            <div key={`${line.productId}-${line.planId}`} className="flex justify-between gap-2">
               <span className="truncate">
-                {line.product.title} ({line.quantity}×)
+                {line.productTitle} ({line.quantity}×)
               </span>
               <span className="num shrink-0 font-semibold text-[#0a1b33]">
-                {toman(line.plan.price * line.quantity)}
+                {toman(line.lineTotal)}
               </span>
             </div>
           ))}
         </div>
-        {discount > 0 ? (
+        {(priced?.discountAmount ?? 0) > 0 ? (
           <div className="mt-3 flex items-center justify-between text-[12px] text-[#46A171]">
-            <span>تخفیف ({appliedDiscount?.code})</span>
-            <span className="num">−{toman(discount)} تومان</span>
+            <span>تخفیف ({priced?.discountCode})</span>
+            <span className="num">−{toman(priced?.discountAmount ?? 0)} تومان</span>
           </div>
         ) : null}
         <div className="mt-4 flex items-center justify-between">
           <span className="text-[12.5px] text-slate-500">مبلغ قابل پرداخت</span>
           <span className="text-[17px] font-bold text-[#0a1b33]">
-            <span className="num">{toman(total || subtotal)}</span>
+            <span className="num">{toman(priced?.total ?? 0)}</span>
             <span className="mr-1 text-[11px] font-medium text-slate-500">تومان</span>
           </span>
         </div>

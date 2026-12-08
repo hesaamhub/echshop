@@ -15,11 +15,11 @@ import {
   fetchProducts,
   updateContactMessageStatus,
   updateProductRequestStatus,
-  type FirestoreContactMessage,
-  type FirestoreOrder,
-  type FirestoreProductRequest,
-} from "@/lib/firebase/repository"
-import { seedInitialDatabase } from "@/lib/firebase/seed"
+  type DbContactMessage,
+  type DbOrder,
+  type DbProductRequest,
+} from "@/lib/data/repository"
+import { seedInitialDatabase } from "@/lib/data/seed"
 import { deliveryLabels, orderStatusLabels, type Product } from "@/lib/types"
 import { resolveLoadingPhase } from "@/lib/ui/loadingState"
 import { faDate, toman } from "@/lib/utils"
@@ -33,13 +33,13 @@ const statusTone = {
 } as const
 
 export default function AdminDashboard() {
-  const [orders, setOrders] = useState<FirestoreOrder[]>([])
+  const [orders, setOrders] = useState<DbOrder[]>([])
   const [products, setProducts] = useState<Product[]>([])
-  const [fromFirestore, setFromFirestore] = useState(false)
+  const [fromDb, setFromDb] = useState(false)
   const [userCount, setUserCount] = useState(0)
   const [availableStock, setAvailableStock] = useState(0)
-  const [requests, setRequests] = useState<FirestoreProductRequest[]>([])
-  const [contacts, setContacts] = useState<FirestoreContactMessage[]>([])
+  const [requests, setRequests] = useState<DbProductRequest[]>([])
+  const [contacts, setContacts] = useState<DbContactMessage[]>([])
   const [loading, setLoading] = useState(true)
   const [hasLoadedOnce, setHasLoadedOnce] = useState(false)
   const [seeding, setSeeding] = useState(false)
@@ -58,7 +58,7 @@ export default function AdminDashboard() {
       ])
       setOrders(ordersData)
       setProducts(prodRes.items)
-      setFromFirestore(prodRes.fromFirestore)
+      setFromDb(prodRes.fromDb)
       setUserCount(usersData.length)
       setAvailableStock(invData.filter((i) => i.status === "available").length)
       setRequests(reqData)
@@ -101,7 +101,7 @@ export default function AdminDashboard() {
   return (
     <div className="space-y-5" data-loading-phase={loadingPhase}>
       <Card
-        title="وضعیت دیتابیس Firestore"
+        title="وضعیت دیتابیس Supabase"
         refreshing={isRefreshing}
         refreshLabel="در حال همگام‌سازی وضعیت…"
         action={
@@ -115,7 +115,7 @@ export default function AdminDashboard() {
             <Button disabled={seeding} onClick={() => void handleSeedDatabase()}>
               <span className="inline-flex items-center gap-1.5">
                 <Database className="h-3.5 w-3.5" />
-                {seeding ? "در حال مقداردهی…" : fromFirestore ? "همگام‌سازی مجدد داده‌های پایه" : "مقداردهی اولیه دیتابیس"}
+                {seeding ? "در حال مقداردهی…" : fromDb ? "همگام‌سازی مجدد داده‌های پایه" : "مقداردهی اولیه دیتابیس"}
               </span>
             </Button>
           </div>
@@ -126,11 +126,11 @@ export default function AdminDashboard() {
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-50 px-4 py-3 text-[12px]">
             <div className="flex items-center gap-2.5">
-              <Badge tone={fromFirestore ? "green" : "amber"}>
-                {fromFirestore ? "کاتالوگ متصل به Firestore" : "کاتالوگ هنوز در Firestore ثبت نشده"}
+              <Badge tone={fromDb ? "green" : "amber"}>
+                {fromDb ? "کاتالوگ متصل به Supabase" : "کاتالوگ هنوز در Supabase ثبت نشده"}
               </Badge>
               <span className="text-slate-500">
-                {fromFirestore
+                {fromDb
                   ? `${toman(products.length)} محصول در دیتابیس فعال است.`
                   : "برای ثبت سفارش واقعی مشتریان، ابتدا دکمهٔ مقداردهی اولیه دیتابیس را بزنید."}
               </span>
@@ -193,7 +193,7 @@ export default function AdminDashboard() {
           {initialLoading ? (
             <AdminTableSkeleton columns={7} rows={5} />
           ) : orders.length === 0 ? (
-            <p className="py-8 text-center text-[12px] text-slate-400">هنوز سفارشی در Firestore ثبت نشده است.</p>
+            <p className="py-8 text-center text-[12px] text-slate-400">هنوز سفارشی در Supabase ثبت نشده است.</p>
           ) : (
             <Table head={["شماره", "خریدار", "محصول", "تحویل", "مبلغ", "وضعیت", "تاریخ"]}>
               {orders.slice(0, 6).map((order) => (

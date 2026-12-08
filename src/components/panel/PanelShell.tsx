@@ -4,7 +4,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useState } from "react"
 import { ChevronLeft, ShieldAlert } from "lucide-react"
-import { useFirebase } from "@/components/providers/FirebaseProvider"
+import { useSession } from "@/components/providers/SessionProvider"
 import Logo from "@/components/site/Logo"
 import Wordmark from "@/components/site/Wordmark"
 import { cn } from "@/lib/utils"
@@ -23,7 +23,7 @@ export default function PanelShell({
   children: React.ReactNode
 }) {
   const pathname = usePathname()
-  const { user, authReady, isAdmin, publicProfile, signInWithGoogle } = useFirebase()
+  const { user, authReady, isAdmin, publicProfile, signInWithGoogle } = useSession()
   const [signingIn, setSigningIn] = useState(false)
   const [authError, setAuthError] = useState("")
 

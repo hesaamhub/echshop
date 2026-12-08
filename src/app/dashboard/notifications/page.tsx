@@ -1,19 +1,19 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
-import { useFirebase } from "@/components/providers/FirebaseProvider"
+import { useSession } from "@/components/providers/SessionProvider"
 import { Badge, Button, Card } from "@/components/panel/Ui"
 import {
   fetchUserNotifications,
   markAllNotificationsRead,
   markNotificationRead,
-  type FirestoreNotification,
-} from "@/lib/firebase/repository"
+  type DbNotification,
+} from "@/lib/data/repository"
 import { faDate } from "@/lib/utils"
 
 export default function NotificationsPage() {
-  const { user } = useFirebase()
-  const [items, setItems] = useState<FirestoreNotification[]>([])
+  const { user } = useSession()
+  const [items, setItems] = useState<DbNotification[]>([])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
 

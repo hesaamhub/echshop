@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { createClient } from "@supabase/supabase-js"
 import {
   buildSecureCookieHeader,
   isTrustedSameOriginRequest,
@@ -12,26 +13,52 @@ import {
 } from "@/lib/payments/tetrapay"
 import {
   PENDING_PAYMENT_COOKIE,
-  sanitizeGatewayOrderId,
   type PaymentGatewayId,
   type PendingPaymentCookiePayload,
 } from "@/lib/payments/types"
+import { getSupabaseAdminClient } from "@/lib/supabase/admin"
+import { checkRateLimit } from "@/lib/security/rateLimit"
 
 type CreatePaymentBody = {
   gateway?: unknown
-  orderId?: unknown
-  amountToman?: unknown
+  checkoutGroup?: unknown
   payerName?: unknown
   payerEmail?: unknown
   payerPhone?: unknown
-  description?: unknown
 }
 
+/**
+ * Creates a payment intent for an existing checkout group.
+ *
+ * The amount is NEVER taken from the request body (previously any client could
+ * post `amountToman: 1000` for a 2,000,000 toman cart). The amount is read back
+ * from the orders that `app.create_orders` produced, which themselves come from
+ * server-side pricing.
+ */
 export async function POST(request: NextRequest) {
   if (!isTrustedSameOriginRequest(request)) {
     return NextResponse.json(
       { ok: false, code: "FORBIDDEN_ORIGIN", error: "درخواست از مبدا نامعتبر رد شد." },
       { status: 403 },
+    )
+  }
+
+  const rate = await checkRateLimit("payments_create", request, { limit: 30, windowSeconds: 600 })
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { ok: false, code: "RATE_LIMITED", error: "تعداد درخواست‌های پرداخت زیاد است. کمی بعد تلاش کنید." },
+      { status: 429, headers: { "Cache-Control": "no-store" } },
+    )
+  }
+
+  const authHeader = request.headers.get("authorization") || ""
+  const accessToken = authHeader.toLowerCase().startsWith("bearer ")
+    ? authHeader.slice(7).trim()
+    : ""
+  if (!accessToken) {
+    return NextResponse.json(
+      { ok: false, code: "AUTH_REQUIRED", error: "برای پرداخت وارد حساب کاربری شوید." },
+      { status: 401 },
     )
   }
 
@@ -53,31 +80,74 @@ export async function POST(request: NextRequest) {
     )
   }
 
-  const rawOrderId = typeof body.orderId === "string" ? body.orderId.trim() : ""
-  const amountToman = Math.round(Number(body.amountToman) || 0)
-  if (!rawOrderId || amountToman < 1000 || amountToman > 200_000_000) {
+  const checkoutGroup = typeof body.checkoutGroup === "string" ? body.checkoutGroup.trim() : ""
+  if (!/^[0-9a-f-]{36}$/i.test(checkoutGroup)) {
     return NextResponse.json(
-      {
-        ok: false,
-        code: "INVALID_AMOUNT_OR_ORDER",
-        error: "شناسه سفارش یا مبلغ پرداختی در بازه مجاز نیست (حداقل ۱٬۰۰۰ تومان).",
-      },
+      { ok: false, code: "INVALID_CHECKOUT", error: "شناسهٔ سبد پرداخت نامعتبر است." },
       { status: 400 },
     )
   }
 
-  const orderId = sanitizeGatewayOrderId(rawOrderId)
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim()
+  const anonKey =
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() ||
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim()
+  if (!url || !anonKey) {
+    return NextResponse.json(
+      { ok: false, code: "DB_NOT_CONFIGURED", error: "اتصال دیتابیس پیکربندی نشده است." },
+      { status: 503 },
+    )
+  }
+
   const payerEmail = typeof body.payerEmail === "string" ? body.payerEmail.trim().slice(0, 254) : undefined
   const payerPhone = typeof body.payerPhone === "string" ? body.payerPhone.trim().slice(0, 24) : undefined
-  const description =
-    typeof body.description === "string" && body.description.trim()
-      ? body.description.trim().slice(0, 250)
-      : `پرداخت سفارش ${orderId} در فروشگاه اچ‌شاپ`
-
-  const origin = resolveAppOrigin(request)
-  const isHttps = origin.startsWith("https://")
 
   try {
+    const userClient = createClient(url, anonKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: { headers: { Authorization: `Bearer ${accessToken}` } },
+    })
+
+    const {
+      data: { user },
+      error: authError,
+    } = await userClient.auth.getUser(accessToken)
+    if (authError || !user) {
+      return NextResponse.json(
+        { ok: false, code: "AUTH_REQUIRED", error: "نشست کاربری معتبر نیست. دوباره وارد شوید." },
+        { status: 401 },
+      )
+    }
+
+    // RLS limits this read to the caller's own orders
+    const { data: orders, error: ordersError } = await userClient
+      .from("orders")
+      .select("order_number,amount,status,checkout_group,created_at")
+      .eq("checkout_group", checkoutGroup)
+      .order("created_at")
+    if (ordersError) throw ordersError
+    if (!orders || orders.length === 0) {
+      return NextResponse.json(
+        { ok: false, code: "ORDERS_NOT_FOUND", error: "سفارش مرتبط با این پرداخت یافت نشد." },
+        { status: 404 },
+      )
+    }
+    if (orders.some((order) => order.status !== "pending")) {
+      return NextResponse.json(
+        { ok: false, code: "ALREADY_PROCESSED", error: "این سفارش قبلاً پرداخت یا بسته شده است." },
+        { status: 409 },
+      )
+    }
+
+    // authoritative amount: sum of the server-priced orders in this group
+    const amountToman = orders.reduce((sum, order) => sum + Number(order.amount ?? 0), 0)
+    if (!Number.isFinite(amountToman) || amountToman < 1000 || amountToman > 200_000_000) {
+      return NextResponse.json(
+        { ok: false, code: "INVALID_AMOUNT", error: "مبلغ سفارش در بازه مجاز درگاه نیست." },
+        { status: 422 },
+      )
+    }
+
     if (!isTetraPayConfigured()) {
       return NextResponse.json(
         {
@@ -90,21 +160,42 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const callbackUrl = `${origin}/api/payments/tetrapay/callback`
-    const webhookUrl =
-      isHttps && isTetraPayWebhookConfigured()
-        ? `${origin}/api/payments/tetrapay/webhook`
-        : undefined
+    const origin = resolveAppOrigin(request)
+    const isHttps = origin.startsWith("https://")
+    const intentNumber = `PAY-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+      .toUpperCase()
+      .slice(0, 64)
+
+    // store the intent first so a webhook that arrives before the redirect still resolves
+    const admin = getSupabaseAdminClient()
+    const { error: intentError } = await admin.from("payment_intents").insert({
+      id: intentNumber,
+      order_number: intentNumber,
+      user_id: user.id,
+      checkout_group: checkoutGroup,
+      amount_toman: amountToman,
+      gateway: "tetrapay",
+      status: "created",
+    })
+    if (intentError) throw intentError
 
     const created = await createTetraPayPayment({
       amountToman,
-      orderId,
-      callbackUrl,
-      webhookUrl,
-      description,
+      orderId: intentNumber,
+      callbackUrl: `${origin}/api/payments/tetrapay/callback`,
+      webhookUrl:
+        isHttps && isTetraPayWebhookConfigured()
+          ? `${origin}/api/payments/tetrapay/webhook`
+          : undefined,
+      description: `پرداخت ${orders.length} سفارش در فروشگاه اچ‌شاپ`,
       customerPhone: payerPhone,
       customerEmail: payerEmail,
     })
+
+    await admin
+      .from("payment_intents")
+      .update({ token: created.referenceCode, payment_url: created.paymentUrl })
+      .eq("id", intentNumber)
 
     const pendingPayload: PendingPaymentCookiePayload = {
       gateway: "tetrapay",
@@ -139,6 +230,7 @@ export async function POST(request: NextRequest) {
   } catch (err) {
     const rawMsg = err instanceof Error ? err.message : ""
     const isAmountError = rawMsg.includes("AMOUNT_OUT_OF_RANGE")
+    console.error("[payments/create] failed:", rawMsg)
     return NextResponse.json(
       {
         ok: false,

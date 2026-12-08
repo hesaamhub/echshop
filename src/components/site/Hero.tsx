@@ -6,7 +6,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 import { ArrowLeft, Headphones, ShieldCheck, Star, Zap } from "lucide-react"
 import { brandLogos, type BrandLogo } from "@/lib/brands"
 import { siteContent } from "@/lib/data"
-import { fetchSiteSettings } from "@/lib/firebase/repository"
+import { fetchSiteSettings } from "@/lib/data/repository"
 import Logo from "./Logo"
 import BrandIcon from "./BrandIcon"
 import RichTextContent from "./RichTextContent"
@@ -73,7 +73,7 @@ export default function Hero() {
     let active = true
     fetchSiteSettings()
       .then((res) => {
-        if (!active || !res.fromFirestore) return
+        if (!active || !res.fromDb) return
         setHeroCopy({
           badge: res.data.heroBadge || hero.badge,
           headlineLead: res.data.heroHeadlineLead || hero.headlineLead,

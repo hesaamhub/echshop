@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { CheckCircle2 } from "lucide-react"
-import { submitContactMessage } from "@/lib/firebase/repository"
+import { submitContactMessage } from "@/lib/data/repository"
 
 export default function ContactForm() {
   const [name, setName] = useState("")

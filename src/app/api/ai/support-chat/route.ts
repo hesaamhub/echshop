@@ -9,10 +9,26 @@ import {
   sanitizeChatHistory,
   sanitizeGeminiApiKey,
 } from "@/lib/ai/supportChat"
+import { checkRateLimit } from "@/lib/security/rateLimit"
+import { isTrustedSameOriginRequest } from "@/lib/payments/sessionSecurity"
 
 const SYSTEM_INSTRUCTION = buildStoreSystemInstruction(products, categories)
 
 export async function POST(req: NextRequest) {
+  /** CSRF / drive-by abuse guard: only our own origin may spend AI quota. */
+  if (!isTrustedSameOriginRequest(req)) {
+    return NextResponse.json({ error: "درخواست از مبدا نامعتبر رد شد." }, { status: 403 })
+  }
+
+  /** Postgres-backed limiter (an unbounded AI endpoint is a billing hazard). */
+  const rate = await checkRateLimit("ai_support_chat", req, { limit: 20, windowSeconds: 600 })
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: "تعداد پیام‌های شما زیاد است. چند دقیقه بعد دوباره تلاش کنید." },
+      { status: 429 },
+    )
+  }
+
   let body: { message?: unknown; history?: unknown; mode?: unknown }
   try {
     body = (await req.json()) as { message?: unknown; history?: unknown; mode?: unknown }

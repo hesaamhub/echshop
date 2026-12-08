@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react"
 import { AdminTableSkeleton } from "@/components/panel/AdminSkeletons"
 import { Badge, Button, Card, Field, Table, Td } from "@/components/panel/Ui"
-import { deleteProduct, fetchCategories, fetchProducts, upsertProduct } from "@/lib/firebase/repository"
+import { deleteProduct, fetchCategories, fetchProducts, upsertProduct } from "@/lib/data/repository"
 import { deliveryLabels, type Category, type DeliveryMethod, type Plan, type Product } from "@/lib/types"
 import { resolveLoadingPhase } from "@/lib/ui/loadingState"
 import { toman } from "@/lib/utils"
@@ -136,7 +136,7 @@ export default function AdminProductsPage() {
         faq: existing?.faq ?? [],
         isActive: true,
       })
-      setFeedback(`محصول «${title.trim()}» در Firestore ذخیره شد.`)
+      setFeedback(`محصول «${title.trim()}» در Supabase ذخیره شد.`)
       await loadAll()
       if (!editingId) startNew()
     } catch {

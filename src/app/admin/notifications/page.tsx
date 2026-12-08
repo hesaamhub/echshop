@@ -8,9 +8,9 @@ import {
   fetchAllUsersAsAdmin,
   fetchUserNotifications,
   sendBroadcastNotificationAsAdmin,
-  type FirestoreNotification,
+  type DbNotification,
   type UserPublicProfile,
-} from "@/lib/firebase/repository"
+} from "@/lib/data/repository"
 import { faDate } from "@/lib/utils"
 
 export default function AdminNotificationsPage() {
@@ -19,7 +19,7 @@ export default function AdminNotificationsPage() {
   const [title, setTitle] = useState("")
   const [body, setBody] = useState("")
   const [inspectUid, setInspectUid] = useState<string>("")
-  const [notifications, setNotifications] = useState<FirestoreNotification[]>([])
+  const [notifications, setNotifications] = useState<DbNotification[]>([])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [feedback, setFeedback] = useState("")
@@ -79,7 +79,7 @@ export default function AdminNotificationsPage() {
     }
   }
 
-  async function handleDelete(notification: FirestoreNotification) {
+  async function handleDelete(notification: DbNotification) {
     setFeedback("")
     setError("")
     try {
