@@ -258,8 +258,9 @@ export async function verifyTetraPayPayment(params: {
   }
 
   // Per official Tetra98 docs: check order_id and amount before confirming fulfillment
-  const orderMatches =
-    !params.expectedOrderId || !data.order_id || data.order_id === params.expectedOrderId
+  const orderMatches = params.expectedOrderId
+    ? data.order_id === params.expectedOrderId
+    : Boolean(data.order_id)
   const expectedRial =
     typeof params.expectedAmountToman === "number" && params.expectedAmountToman > 0
       ? tomanToRial(params.expectedAmountToman)

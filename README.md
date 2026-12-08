@@ -43,6 +43,9 @@ npm run dev
 | `0005_fulfilment_reserved_inventory.sql` | تحویل از موجودی رزروشده و شمارش یک‌بارهٔ تخفیف |
 | `0006_discount_reasons.sql` | دلیل رد کد تخفیف (`discountReason`) |
 | `0007_public_insert_hardening.sql` | محدودیت طول و اعتبار ایمیل برای فرم‌های عمومی |
+| `0008_has_first_admin.sql` | بررسی وجود مدیر برای راه‌اندازی اولیه |
+| `0009_schedule_stale_reservations.sql` | زمان‌بندی آزادسازی رزروهای منقضی با pg_cron |
+| `0010_security_and_payment_fixes.sql` | ساخت اتمیک مدیر اول، حفاظت از موجودی کیف پول، تأیید مبلغ/توکن و تحویل همهٔ واحدهای انبار |
 
 قواعد امنیتی کلیدی:
 
@@ -62,6 +65,8 @@ npm run dev
 | `public.credit_wallet(user, amount, note)` | شارژ کیف پول (فقط ادمین) |
 | `public.claim_first_admin()` | تبدیل اولین کاربر به ادمین |
 | `public.has_first_admin()` | آیا ادمینی ثبت شده است (برای دکمهٔ یک‌بارهٔ فعال‌سازی مدیر) |
+| `app.claim_first_admin()` | ثبت اتمیک اولین مدیر فقط برای کاربر احراز هویت‌شده |
+| `public.admin_update_user_plan(user, plan)` | تغییر پلن فقط برای مدیر؛ کیف پول از نوشتن مستقیم محافظت می‌شود |
 | `public.consume_rate_limit(...)` | محدودیت نرخ مشترک بین نمونه‌ها |
 
 برای فهرست کارهای باقی‌مانده (کلید درگاه، دامنه، SMTP، ادمین اول) فایل [`docs/launch-checklist.md`](docs/launch-checklist.md) را ببینید.

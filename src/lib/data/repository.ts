@@ -1347,11 +1347,12 @@ export async function fetchAllUsersAsAdmin(options?: {
 }
 
 export async function updateUserPlanAsAdmin(uid: string, plan: string) {
-  const { error } = await getSupabaseBrowserClient()
-    .from("profiles")
-    .update({ plan: plan.trim().slice(0, 40) || "عادی" })
-    .eq("id", uid)
-  if (error) handleDbError(error, "update", "profiles")
+  const { data, error } = await getSupabaseBrowserClient().rpc("admin_update_user_plan", {
+    p_user_id: uid,
+    p_plan: plan.trim().slice(0, 40) || "عادی",
+  })
+  if (error) handleDbError(error, "rpc", "admin_update_user_plan")
+  if (!data) throw new Error("کاربر موردنظر پیدا نشد.")
 }
 
 export async function checkCatalogSeeded(): Promise<boolean> {

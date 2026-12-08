@@ -6,6 +6,9 @@ let ephemeralSecret: string | null = null
 function getSigningSecret(): string {
   const envSecret = process.env.PAYMENT_SESSION_SECRET?.trim()
   if (envSecret && envSecret.length >= 16) return envSecret
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("PAYMENT_SESSION_SECRET must be configured with at least 16 characters in production")
+  }
   if (!ephemeralSecret) {
     ephemeralSecret = randomBytes(32).toString("hex")
   }

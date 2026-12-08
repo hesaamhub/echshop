@@ -116,6 +116,23 @@ test("TetraPay v1 converts Tomans to Rials, supports sandbox base URL, and verif
   assert.equal(verified.amountToman, 250_000)
 })
 
+test("TetraPay verification rejects missing or mismatched order IDs and amounts", async () => {
+  const verifyWith = async (body: Record<string, unknown>) =>
+    verifyTetraPayPayment({
+      token: "tp_tok_abc123",
+      expectedOrderId: "PAY-INTENT-1",
+      expectedAmountToman: 250_000,
+      apiKey: "tp-api-key",
+      fetchImpl: (async () => new Response(JSON.stringify(body), { status: 200 })) as typeof fetch,
+    })
+
+  const base = { status: "paid", amount: "2500000" }
+  assert.equal((await verifyWith(base)).verified, false)
+  assert.equal((await verifyWith({ ...base, order_id: "PAY-OTHER" })).verified, false)
+  assert.equal((await verifyWith({ ...base, order_id: "PAY-INTENT-1", amount: "2500001" })).verified, false)
+  assert.equal((await verifyWith({ ...base, order_id: "PAY-INTENT-1" })).verified, true)
+})
+
 test("verifyTetraPayWebhookSignature validates HMAC-SHA256 t.body signature and enforces 5-minute replay window", () => {
   const secret = "whsec_test_secret_12345"
   const rawBody = JSON.stringify({ event: "payment.paid", event_id: "evt_1", order_id: "ECH-2002", amount: "2500000", status: "paid" })
