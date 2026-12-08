@@ -61,11 +61,21 @@ npm run dev
 | `public.mark_payment_paid(...)` | تایید پرداخت، تحویل، اعلان (فقط service role) |
 | `public.credit_wallet(user, amount, note)` | شارژ کیف پول (فقط ادمین) |
 | `public.claim_first_admin()` | تبدیل اولین کاربر به ادمین |
+| `public.has_first_admin()` | آیا ادمینی ثبت شده است (برای دکمهٔ یک‌بارهٔ فعال‌سازی مدیر) |
 | `public.consume_rate_limit(...)` | محدودیت نرخ مشترک بین نمونه‌ها |
 
 ## دیپلوی
 
-**Supabase:** پروژه را بسازید و مایگریشن‌ها را به‌ترتیب اعمال کنید؛ سپس در `Authentication → URL Configuration` مقدار *Site URL* و *Redirect URLs* را روی دامنهٔ سایت (و `http://localhost:3000/auth/callback` برای توسعه) تنظیم کنید و provider گوگل را فعال کنید.
+**Supabase:** پروژه را بسازید و مایگریشن‌ها را به‌ترتیب اعمال کنید؛ سپس در `Authentication → URL Configuration` مقدار *Site URL* و *Redirect URLs* را روی دامنهٔ سایت (و `http://localhost:3000/auth/callback` برای توسعه) تنظیم کنید.
+
+ورود پیش‌فرض با **لینک ایمیل (magic link)** کار می‌کند و به هیچ provider بیرونی نیاز ندارد. اگر ورود با گوگل را هم می‌خواهید، provider گوگل را در `Authentication → Providers` فعال کنید؛ دکمهٔ آن از قبل در صفحهٔ ورود هست.
+
+**پاک‌سازی خودکار رزروها:** با فعال‌کردن `pg_cron` و ثبت یک job می‌توانید آزادسازی رزروهای منقضی را کاملاً داخل دیتابیس اجرا کنید (نیازی به cron در Vercel نیست):
+
+```sql
+create extension if not exists pg_cron with schema extensions;
+select cron.schedule('release-stale-reservations', '*/10 * * * *', $$select app.release_stale_reservations();$$);
+```
 
 **Vercel:** متغیرهای `.env.example` را در Project Settings → Environment Variables وارد کنید و دیپلوی کنید. مسیر بازگشت درگاه پرداخت به‌صورت خودکار از `APP_URL` ساخته می‌شود.
 
