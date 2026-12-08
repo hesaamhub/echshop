@@ -2,15 +2,15 @@
 
 import { useCallback, useEffect, useState } from "react"
 import { Badge, Button, Card, Field, Table, Td } from "@/components/panel/Ui"
-import { useFirebase } from "@/components/providers/FirebaseProvider"
+import { useSession } from "@/components/providers/SessionProvider"
 import {
   addTicketMessage,
   fetchAllTickets,
   fetchTicketMessages,
   updateTicketStatusAsAdmin,
-  type FirestoreTicket,
-  type FirestoreTicketMessage,
-} from "@/lib/firebase/repository"
+  type DbTicket,
+  type DbTicketMessage,
+} from "@/lib/data/repository"
 import { ticketStatusLabels } from "@/lib/types"
 import { faDate } from "@/lib/utils"
 
@@ -41,10 +41,10 @@ const CANNED_REPLIES: { label: string; text: string }[] = [
 ]
 
 export default function AdminTicketsPage() {
-  const { user } = useFirebase()
-  const [tickets, setTickets] = useState<FirestoreTicket[]>([])
-  const [selected, setSelected] = useState<FirestoreTicket | null>(null)
-  const [messages, setMessages] = useState<FirestoreTicketMessage[]>([])
+  const { user } = useSession()
+  const [tickets, setTickets] = useState<DbTicket[]>([])
+  const [selected, setSelected] = useState<DbTicket | null>(null)
+  const [messages, setMessages] = useState<DbTicketMessage[]>([])
   const [replyBody, setReplyBody] = useState("")
   const [loading, setLoading] = useState(true)
   const [loadingMessages, setLoadingMessages] = useState(false)
@@ -52,7 +52,7 @@ export default function AdminTicketsPage() {
   const [feedback, setFeedback] = useState("")
   const [error, setError] = useState("")
 
-  const selectTicket = useCallback(async (ticket: FirestoreTicket) => {
+  const selectTicket = useCallback(async (ticket: DbTicket) => {
     setSelected(ticket)
     setFeedback("")
     setError("")

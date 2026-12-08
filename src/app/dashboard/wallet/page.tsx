@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { useFirebase } from "@/components/providers/FirebaseProvider"
+import { useSession } from "@/components/providers/SessionProvider"
 import { Badge, Card, StatCard, Table, Td } from "@/components/panel/Ui"
-import { fetchWalletTransactions, type FirestoreWalletTx } from "@/lib/firebase/repository"
+import { fetchWalletTransactions, type DbWalletTx } from "@/lib/data/repository"
 import { faDate, toman } from "@/lib/utils"
 
 const toneMap = {
@@ -20,8 +20,8 @@ const statusLabelMap = {
 } as const
 
 export default function WalletPage() {
-  const { user, publicProfile } = useFirebase()
-  const [transactions, setTransactions] = useState<FirestoreWalletTx[]>([])
+  const { user, publicProfile } = useSession()
+  const [transactions, setTransactions] = useState<DbWalletTx[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {

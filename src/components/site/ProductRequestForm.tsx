@@ -2,8 +2,8 @@
 
 import { useState } from "react"
 import { ArrowLeft, Check, PackageSearch } from "lucide-react"
-import { useFirebase } from "@/components/providers/FirebaseProvider"
-import { submitProductRequest } from "@/lib/firebase/repository"
+import { useSession } from "@/components/providers/SessionProvider"
+import { submitProductRequest } from "@/lib/data/repository"
 
 /** دسته‌بندیهای درخواست */
 const CATEGORIES = [
@@ -26,7 +26,7 @@ const inputClass =
   "w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-[13px] text-white outline-none transition-all placeholder:text-white/25 focus:border-[#7d92ff] focus:bg-white/10"
 
 export default function ProductRequestForm() {
-  const { user } = useFirebase()
+  const { user } = useSession()
   const [step, setStep] = useState(0)
   const [done, setDone] = useState(false)
   const [submitting, setSubmitting] = useState(false)

@@ -2,8 +2,8 @@
 
 import Link from "next/link"
 import { BellRing, CheckCheck, ChevronLeft, Gift, PackageCheck, TicketCheck } from "lucide-react"
-import { useFirebase } from "@/components/providers/FirebaseProvider"
-import { markAllNotificationsRead, type FirestoreNotification } from "@/lib/firebase/repository"
+import { useSession } from "@/components/providers/SessionProvider"
+import { markAllNotificationsRead, type DbNotification } from "@/lib/data/repository"
 import { cn, faDate, num } from "@/lib/utils"
 
 const toneIcons = [PackageCheck, TicketCheck, Gift]
@@ -14,12 +14,12 @@ export default function NotificationsMenu({
   onNavigate,
   limit = 4,
 }: {
-  items?: FirestoreNotification[]
+  items?: DbNotification[]
   onMarkedRead?: () => void
   onNavigate?: () => void
   limit?: number
 }) {
-  const { user } = useFirebase()
+  const { user } = useSession()
   const visible = items.slice(0, limit)
   const unreadCount = items.filter((item) => item.unread).length
 

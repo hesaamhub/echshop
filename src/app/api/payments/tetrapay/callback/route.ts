@@ -6,11 +6,15 @@ import {
 } from "@/lib/payments/sessionSecurity"
 import { verifyTetraPayPayment } from "@/lib/payments/tetrapay"
 import { PENDING_PAYMENT_COOKIE, type PendingPaymentCookiePayload } from "@/lib/payments/types"
+import { markPaymentPaid } from "@/lib/payments/fulfillment"
 
 /**
  * TetraPay callback handler (`callback_url?token=...&status=...`).
  * Per official Tetra98 docs, we NEVER trust the `status` query parameter;
  * the authoritative result is always fetched server-side via POST /payments/{token}/verify.
+ *
+ * FIX: on a verified payment this route now marks the checkout group paid and
+ * delivers stock (previously it only redirected, so orders stayed `pending` forever).
  */
 export async function GET(request: NextRequest) {
   const origin = resolveAppOrigin(request)
@@ -59,7 +63,25 @@ export async function GET(request: NextRequest) {
     if (!result.verified && result.message) {
       redirectUrl.searchParams.set("reason", result.message)
     }
-  } catch {
+
+    if (result.verified && result.status === "paid" && result.orderId) {
+      const outcome = await markPaymentPaid({
+        orderNumber: result.orderId,
+        amountToman: result.amountToman,
+        gatewayToken: result.token,
+        gatewayRefId: result.token,
+      })
+      if (!outcome.ok) {
+        console.error("[tetrapay/callback] fulfillment rejected:", outcome)
+        redirectUrl.searchParams.set("status", "failed")
+        redirectUrl.searchParams.set(
+          "reason",
+          "پرداخت تایید شد اما ثبت نهایی سفارش انجام نشد. با پشتیبانی تماس بگیرید و کد رهگیری را اعلام کنید.",
+        )
+      }
+    }
+  } catch (error) {
+    console.error("[tetrapay/callback] verification failed:", error)
     redirectUrl.searchParams.set("status", "failed")
     redirectUrl.searchParams.set("reason", "خطا در تایید سرور به سرور پرداخت تتراپی.")
   }

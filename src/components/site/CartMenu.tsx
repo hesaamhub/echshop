@@ -4,7 +4,7 @@ import Link from "next/link"
 import { ChevronLeft, ShoppingBag, Trash2 } from "lucide-react"
 import BrandIcon from "@/components/site/BrandIcon"
 import { useCart } from "@/lib/cartStore"
-import { useCatalog } from "@/lib/firebase/useCatalog"
+import { useCatalog } from "@/lib/data/useCatalog"
 import { deliveryLabels } from "@/lib/types"
 import { num, toman } from "@/lib/utils"
 

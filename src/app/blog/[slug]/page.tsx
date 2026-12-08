@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { serializeJsonLd } from "@/lib/seo/structuredData"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import Shell from "@/components/site/Shell"
@@ -59,7 +60,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(articleLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(articleLd) }}
       />
 
       <Shell

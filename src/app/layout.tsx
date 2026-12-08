@@ -4,10 +4,10 @@ import "@fontsource-variable/sora"
 import "./globals.css"
 import PromoBanner from "@/components/site/PromoBanner"
 import SupportChatWidget from "@/components/site/SupportChatWidget"
-import FirebaseProvider from "@/components/providers/FirebaseProvider"
+import SessionProvider from "@/components/providers/SessionProvider"
 import { siteContent } from "@/lib/data"
 import { LOGO_MARK_URI } from "@/lib/brandMark"
-import { resolveSiteUrl } from "@/lib/seo/structuredData"
+import { resolveSiteUrl, serializeJsonLd } from "@/lib/seo/structuredData"
 
 const SITE_URL = resolveSiteUrl()
 
@@ -112,13 +112,13 @@ export default function RootLayout({
       <body className="font-sans antialiased bg-[#f9fafb] text-[#0a1b33]">
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
         />
-        <FirebaseProvider>
+        <SessionProvider>
           <PromoBanner />
           {children}
           <SupportChatWidget />
-        </FirebaseProvider>
+        </SessionProvider>
       </body>
     </html>
   )

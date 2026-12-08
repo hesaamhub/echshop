@@ -2,16 +2,16 @@
 
 import { Suspense, useCallback, useEffect, useState } from "react"
 import { useSearchParams } from "next/navigation"
-import { useFirebase } from "@/components/providers/FirebaseProvider"
+import { useSession } from "@/components/providers/SessionProvider"
 import { Badge, Button, Card, Field } from "@/components/panel/Ui"
 import {
   addTicketMessage,
   createTicket,
   fetchTicketMessages,
   fetchUserTickets,
-  type FirestoreTicket,
-  type FirestoreTicketMessage,
-} from "@/lib/firebase/repository"
+  type DbTicket,
+  type DbTicketMessage,
+} from "@/lib/data/repository"
 import { ticketStatusLabels } from "@/lib/types"
 import { faDate } from "@/lib/utils"
 
@@ -27,10 +27,10 @@ type Priority ="کم" |"متوسط" |"زیاد"
 
 function TicketsInner() {
   const searchParams = useSearchParams()
-  const { user, publicProfile } = useFirebase()
+  const { user, publicProfile } = useSession()
 
-  const [tickets, setTickets] = useState<FirestoreTicket[]>([])
-  const [messagesByTicket, setMessagesByTicket] = useState<Record<string, FirestoreTicketMessage[]>>({})
+  const [tickets, setTickets] = useState<DbTicket[]>([])
+  const [messagesByTicket, setMessagesByTicket] = useState<Record<string, DbTicketMessage[]>>({})
   const [replyByTicket, setReplyByTicket] = useState<Record<string, string>>({})
   const [loading, setLoading] = useState(true)
 
@@ -94,7 +94,7 @@ function TicketsInner() {
     }
   }
 
-  async function handleReply(ticket: FirestoreTicket) {
+  async function handleReply(ticket: DbTicket) {
     if (!user) return
     const text = (replyByTicket[ticket.id] ?? "").trim()
     if (!text) return

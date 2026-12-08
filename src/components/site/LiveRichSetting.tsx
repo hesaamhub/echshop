@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import RichTextContent from "@/components/site/RichTextContent"
-import { fetchSiteSettings, type FirestoreSiteSettings } from "@/lib/firebase/repository"
+import { fetchSiteSettings, type SiteSettings } from "@/lib/data/repository"
 
 type RichField = "heroSubheadline" | "footerAbout" | "aboutDescription"
 
@@ -22,7 +22,7 @@ export default function LiveRichSetting({
     fetchSiteSettings()
       .then((res) => {
         if (!active) return
-        const value = res.data[field as keyof FirestoreSiteSettings]
+        const value = res.data[field as keyof SiteSettings]
         if (typeof value === "string" && value.trim()) {
           setContent(value)
         }

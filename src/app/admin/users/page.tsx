@@ -7,7 +7,7 @@ import {
   fetchAllUsersAsAdmin,
   updateUserPlanAsAdmin,
   type UserPublicProfile,
-} from "@/lib/firebase/repository"
+} from "@/lib/data/repository"
 import { toman } from "@/lib/utils"
 
 export default function AdminUsersPage() {

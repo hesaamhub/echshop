@@ -2,17 +2,17 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { useFirebase } from "@/components/providers/FirebaseProvider"
+import { useSession } from "@/components/providers/SessionProvider"
 import SpendingOrdersChart from "@/components/panel/SpendingOrdersChart"
 import { Badge, Card, StatCard, Table, Td } from "@/components/panel/Ui"
 import {
   fetchUserNotifications,
   fetchUserOrders,
   fetchUserTickets,
-  type FirestoreNotification,
-  type FirestoreOrder,
-  type FirestoreTicket,
-} from "@/lib/firebase/repository"
+  type DbNotification,
+  type DbOrder,
+  type DbTicket,
+} from "@/lib/data/repository"
 import { deliveryLabels, orderStatusLabels } from "@/lib/types"
 import { faDate, toman } from "@/lib/utils"
 
@@ -25,10 +25,10 @@ const statusTone = {
 } as const
 
 export default function DashboardHome() {
-  const { user, publicProfile } = useFirebase()
-  const [orders, setOrders] = useState<FirestoreOrder[]>([])
-  const [tickets, setTickets] = useState<FirestoreTicket[]>([])
-  const [notifications, setNotifications] = useState<FirestoreNotification[]>([])
+  const { user, publicProfile } = useSession()
+  const [orders, setOrders] = useState<DbOrder[]>([])
+  const [tickets, setTickets] = useState<DbTicket[]>([])
+  const [notifications, setNotifications] = useState<DbNotification[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {

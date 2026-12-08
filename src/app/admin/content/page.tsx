@@ -10,13 +10,13 @@ import {
   fetchSiteSettings,
   updateSiteSettings,
   upsertProduct,
-  type FirestoreSiteSettings,
-} from "@/lib/firebase/repository"
+  type SiteSettings,
+} from "@/lib/data/repository"
 import { siteContent } from "@/lib/data"
 import { hasVisibleRichText, sanitizeRichHtml } from "@/lib/richText"
 import type { Product } from "@/lib/types"
 
-const DEFAULT_SETTINGS: FirestoreSiteSettings = {
+const DEFAULT_SETTINGS: SiteSettings = {
   brandNameFa: siteContent.brand.nameFa,
   brandNameEn: siteContent.brand.nameEn,
   tagline: siteContent.brand.tagline,
@@ -36,7 +36,7 @@ const DEFAULT_SETTINGS: FirestoreSiteSettings = {
 }
 
 export default function AdminContentPage() {
-  const [settings, setSettings] = useState<FirestoreSiteSettings>(DEFAULT_SETTINGS)
+  const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SETTINGS)
   const [products, setProducts] = useState<Product[]>([])
   const [logoEdits, setLogoEdits] = useState<Record<string, string>>({})
   const [loading, setLoading] = useState(true)
@@ -97,7 +97,7 @@ export default function AdminContentPage() {
           : {}),
         maintenanceMode: Boolean(settings.maintenanceMode),
       })
-      setFeedback("تنظیمات و متن‌های غنی سایت با موفقیت در Firestore ذخیره شد.")
+      setFeedback("تنظیمات و متن‌های غنی سایت با موفقیت در Supabase ذخیره شد.")
     } catch {
       setError("ذخیرهٔ محتوا با خطا مواجه شد. همهٔ فیلدهای ضروری را پر کنید.")
     } finally {
@@ -141,7 +141,7 @@ export default function AdminContentPage() {
       <div className="rounded-3xl border border-[#1b39f5]/15 bg-[#f2f6ff] p-5">
         <p className="text-[12.5px] font-bold text-[#1b39f5]">مدیریت محتوای سایت (با ویرایشگر متنی WYSIWYG)</p>
         <p className="mt-1.5 text-[11.5px] leading-6 text-slate-600">
-          هویت فروشگاه، توضیحات هیرو، معرفی دربارهٔ ما در فوتر و صفحهٔ دربارهٔ ما با قالب‌بندی، تیتر، لینک و فهرست در سند`site_settings/main` روی Firestore ذخیره می‌شوند.
+          هویت فروشگاه، توضیحات هیرو، معرفی دربارهٔ ما در فوتر و صفحهٔ دربارهٔ ما با قالب‌بندی، تیتر، لینک و فهرست در ردیف `site_settings/main` در Supabase ذخیره می‌شوند.
         </p>
       </div>
 

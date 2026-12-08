@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import RichTextContent from "@/components/site/RichTextContent"
 import { siteContent } from "@/lib/data"
-import { fetchSiteSettings } from "@/lib/firebase/repository"
+import { fetchSiteSettings } from "@/lib/data/repository"
 
 export default function AboutStorySection() {
   const [aboutHtml, setAboutHtml] = useState(siteContent.about.description)

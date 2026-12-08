@@ -127,15 +127,17 @@ test("AdminSkeletons, StatCard, Card, and AdminFinancialCharts render skeleton &
   assert.match(statRefreshingHtml, /۱,۲۰۰,۰۰۰ تومان/)
 
   const cardRefreshingHtml = renderToStaticMarkup(
+    // third argument is the child; the props type marks `children` required,
+    // so the overload needs a nudge.
     React.createElement(
-      Card,
+      Card as never,
       {
         title: "آخرین سفارش‌ها",
         refreshing: true,
         refreshLabel: "در حال بروزرسانی سفارش‌ها…",
-      },
+      } as never,
       React.createElement("div", null, "محتوای جدول"),
-    ),
+    ) as unknown as string,
   )
   assert.match(cardRefreshingHtml, /aria-busy="true"/)
   assert.match(cardRefreshingHtml, /data-testid="card-transition-overlay"/)

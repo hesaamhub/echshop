@@ -23,7 +23,7 @@ import {
 } from "lucide-react"
 import { AdminChartsSkeleton } from "@/components/panel/AdminSkeletons"
 import { Badge, Card } from "@/components/panel/Ui"
-import type { FirestoreOrder } from "@/lib/firebase/repository"
+import type { DbOrder } from "@/lib/data/repository"
 import {
   buildAdminFinancialAnalytics,
   type AdminMonthlySalesPoint,
@@ -34,7 +34,7 @@ import type { Product } from "@/lib/types"
 import { cn, toman } from "@/lib/utils"
 
 type Props = {
-  orders: FirestoreOrder[]
+  orders: DbOrder[]
   products: Product[]
   loading?: boolean
   refreshing?: boolean

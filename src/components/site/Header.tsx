@@ -26,9 +26,9 @@ import {
 } from "lucide-react"
 import { newArrivals, topDiscounts } from "@/lib/collections"
 import { useCart } from "@/lib/cartStore"
-import { fetchUserNotifications, type FirestoreNotification } from "@/lib/firebase/repository"
-import { useCatalog } from "@/lib/firebase/useCatalog"
-import { useFirebase } from "@/components/providers/FirebaseProvider"
+import { fetchUserNotifications, type DbNotification } from "@/lib/data/repository"
+import { useCatalog } from "@/lib/data/useCatalog"
+import { useSession } from "@/components/providers/SessionProvider"
 import { cn, num } from "@/lib/utils"
 import BestSellersMenu from "./BestSellersMenu"
 import CartMenu from "./CartMenu"
@@ -66,10 +66,10 @@ const discountedProducts = topDiscounts(4)
 type MenuKey ="products" |"panel" |"cart" |"bell"
 
 export default function Header() {
-  const { user, publicProfile } = useFirebase()
+  const { user, publicProfile } = useSession()
   const { products, categories } = useCatalog()
   const { count: cartCount } = useCart(products)
-  const [notificationsList, setNotificationsList] = useState<FirestoreNotification[]>([])
+  const [notificationsList, setNotificationsList] = useState<DbNotification[]>([])
   const [open, setOpen] = useState(false)
   const [menu, setMenu] = useState<MenuKey | null>(null)
   const [mobileSection, setMobileSection] = useState<"products" |"panel" | null>(null)

@@ -5,13 +5,13 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { ArrowLeft, CheckCircle2, LogOut, ShieldCheck, UserCheck } from "lucide-react"
 import { siteContent } from "@/lib/data"
-import { useFirebase } from "@/components/providers/FirebaseProvider"
+import { useSession } from "@/components/providers/SessionProvider"
 import Logo from "@/components/site/Logo"
 import Wordmark from "@/components/site/Wordmark"
 
 export default function LoginPage() {
   const router = useRouter()
-  const { user, authReady, isAdmin, publicProfile, signInWithGoogle, signOutUser } = useFirebase()
+  const { user, authReady, isAdmin, publicProfile, signInWithGoogle, signOutUser } = useSession()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
 

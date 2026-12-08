@@ -1,6 +1,12 @@
 /**
  * ابزارهای پاک‌سازی و آماده‌سازی متن غنی (HTML) برای ویرایشگر WYSIWYG و نمایش امن در فروشگاه
+ *
+ * سندباکس: ویرایشگر بخش مدیریت و تنظیمات «دربارهٔ ما» ورودی خام می‌پذیرد. لایهٔ اول
+ * یک allow-list دستی روی تگ‌هاست؛ لایهٔ دوم DOMPurify است تا حتی اگر allow-list
+ * دور زده شد (مثلاً `<img onerror>` یا SVG مخفی) خروجی نهایی پاک باشد.
  */
+
+import DOMPurify from "isomorphic-dompurify"
 
 const ALLOWED_TAGS = new Set([
   "p",
@@ -169,6 +175,24 @@ export function hasVisibleRichText(input: string): boolean {
   return stripRichHtml(input).length > 0
 }
 
+/**
+ * پاک‌سازی نهایی با DOMPurify (لایهٔ دوم).
+ * فقط تگ/اتریبیوتی که UI واقعاً استایل می‌دهد باقی می‌ماند.
+ */
+export function hardenHtml(html: string): string {
+  if (!html) return ""
+  return DOMPurify.sanitize(html, {
+    ALLOWED_TAGS: [
+      "p", "br", "strong", "b", "em", "i", "u", "s", "del", "blockquote",
+      "h2", "h3", "h4", "ul", "ol", "li", "a", "div", "span",
+    ],
+    ALLOWED_ATTR: ["href", "target", "rel", "dir", "style"],
+    ALLOW_DATA_ATTR: false,
+    FORBID_TAGS: ["script", "style", "iframe", "object", "embed", "form", "input", "svg", "math"],
+    FORBID_ATTR: ["srcset", "src", "onerror", "onload", "onclick"],
+  })
+}
+
 /** تبدیل متن ساده یا HTML ذخیره‌شده به HTML امن برای نمایش در صفحه */
 export function toDisplayHtml(input: string): string {
   if (!input || typeof input !== "string") return ""
@@ -177,7 +201,7 @@ export function toDisplayHtml(input: string): string {
 
   const looksLikeHtml = /<\s*(p|br|strong|b|em|i|u|s|del|blockquote|h[2-4]|ul|ol|li|a|div|span)\b/i.test(trimmed)
   if (looksLikeHtml) {
-    return sanitizeRichHtml(trimmed)
+    return hardenHtml(sanitizeRichHtml(trimmed))
   }
 
   return trimmed

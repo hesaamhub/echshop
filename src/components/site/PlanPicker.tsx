@@ -4,9 +4,9 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { motion } from "motion/react"
 import { ArrowLeft, Check, Heart, Minus, Plus, ShoppingCart, Sparkles, Zap } from "lucide-react"
-import { useFirebase } from "@/components/providers/FirebaseProvider"
+import { useSession } from "@/components/providers/SessionProvider"
 import { useCart } from "@/lib/cartStore"
-import { toggleUserFavorite } from "@/lib/firebase/repository"
+import { toggleUserFavorite } from "@/lib/data/repository"
 import type { Plan } from "@/lib/types"
 import { deliveryLabels } from "@/lib/types"
 import { cn, discountPercent, num, toman } from "@/lib/utils"
@@ -14,7 +14,7 @@ import { cn, discountPercent, num, toman } from "@/lib/utils"
 export default function PlanPicker({ productId, plans }: { productId: string; plans: Plan[] }) {
   const router = useRouter()
   const { add } = useCart()
-  const { user, publicProfile, refreshProfile } = useFirebase()
+  const { user, publicProfile, refreshProfile } = useSession()
   const [selectedId, setSelectedId] = useState(plans[0]?.id)
   const [quantity, setQuantity] = useState(1)
   const [favBusy, setFavBusy] = useState(false)

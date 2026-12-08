@@ -6,11 +6,11 @@ import {
   deleteDiscount,
   fetchDiscounts,
   upsertDiscount,
-  type FirestoreDiscount,
-} from "@/lib/firebase/repository"
+  type DbDiscount,
+} from "@/lib/data/repository"
 import { toman } from "@/lib/utils"
 
-const EMPTY_FORM: FirestoreDiscount = {
+const EMPTY_FORM: DbDiscount = {
   code:"",
   type:"percent",
   value: 20,
@@ -23,8 +23,8 @@ const EMPTY_FORM: FirestoreDiscount = {
 }
 
 export default function AdminDiscountsPage() {
-  const [discounts, setDiscounts] = useState<FirestoreDiscount[]>([])
-  const [form, setForm] = useState<FirestoreDiscount>(EMPTY_FORM)
+  const [discounts, setDiscounts] = useState<DbDiscount[]>([])
+  const [form, setForm] = useState<DbDiscount>(EMPTY_FORM)
   const [editingCode, setEditingCode] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -45,7 +45,7 @@ export default function AdminDiscountsPage() {
     void load()
   }, [load])
 
-  function startEdit(item: FirestoreDiscount) {
+  function startEdit(item: DbDiscount) {
     setEditingCode(item.code)
     setForm({
       code: item.code,
@@ -135,7 +135,7 @@ export default function AdminDiscountsPage() {
         {loading ? (
           <p className="py-8 text-center text-[12px] text-slate-400">در حال بارگذاری کدهای تخفیف…</p>
         ) : discounts.length === 0 ? (
-          <p className="py-8 text-center text-[12px] text-slate-400">هنوز کد تخفیفی در Firestore ثبت نشده است.</p>
+          <p className="py-8 text-center text-[12px] text-slate-400">هنوز کد تخفیفی در Supabase ثبت نشده است.</p>
         ) : (
           <Table head={["کد", "نوع", "مقدار", "سقف", "استفاده", "حداقل سبد", "انقضا", "وضعیت", "عملیات"]}>
             {discounts.map((item) => {

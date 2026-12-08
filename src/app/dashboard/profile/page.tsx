@@ -1,12 +1,12 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { useFirebase } from "@/components/providers/FirebaseProvider"
+import { useSession } from "@/components/providers/SessionProvider"
 import { Badge, Button, Card, Field } from "@/components/panel/Ui"
-import { updateUserProfile } from "@/lib/firebase/repository"
+import { updateUserProfile } from "@/lib/data/repository"
 
 export default function ProfilePage() {
-  const { user, publicProfile, privateProfile, refreshProfile, signOutUser } = useFirebase()
+  const { user, publicProfile, privateProfile, refreshProfile, signOutUser } = useSession()
   const [displayName, setDisplayName] = useState("")
   const [phone, setPhone] = useState("")
   const [nationalId, setNationalId] = useState("")

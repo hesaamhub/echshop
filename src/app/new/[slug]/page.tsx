@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { serializeJsonLd } from "@/lib/seo/structuredData"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { ArrowLeft, BadgeCheck, Check, Headphones, Zap } from "lucide-react"
@@ -68,7 +69,7 @@ export default async function NewArrivalPage({
       {faqLd ? (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqLd) }}
         />
       ) : null}
       <main className="pb-14 sm:pb-20 pt-4 sm:pt-6">

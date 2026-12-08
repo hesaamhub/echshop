@@ -7,8 +7,8 @@ import { siteContent } from "@/lib/data"
 import {
   fetchSiteSettings,
   updateSiteSettings,
-  type FirestoreSiteSettings,
-} from "@/lib/firebase/repository"
+  type SiteSettings,
+} from "@/lib/data/repository"
 import { deliveryLabels } from "@/lib/types"
 
 type GatewaysInfo = {
@@ -21,7 +21,7 @@ type GatewaysInfo = {
   }
 }
 
-const DEFAULT_SETTINGS: FirestoreSiteSettings = {
+const DEFAULT_SETTINGS: SiteSettings = {
   brandNameFa: siteContent.brand.nameFa,
   brandNameEn: siteContent.brand.nameEn,
   tagline: siteContent.brand.tagline,
@@ -40,7 +40,7 @@ const DEFAULT_SETTINGS: FirestoreSiteSettings = {
 }
 
 export default function AdminSettingsPage() {
-  const [settings, setSettings] = useState<FirestoreSiteSettings>(DEFAULT_SETTINGS)
+  const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SETTINGS)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [feedback, setFeedback] = useState("")

@@ -4,15 +4,15 @@ import { useState } from "react"
 import Link from "next/link"
 import { Heart, Trash2 } from "lucide-react"
 import BrandIcon from "@/components/site/BrandIcon"
-import { useFirebase } from "@/components/providers/FirebaseProvider"
+import { useSession } from "@/components/providers/SessionProvider"
 import { Card } from "@/components/panel/Ui"
-import { toggleUserFavorite } from "@/lib/firebase/repository"
-import { useCatalog } from "@/lib/firebase/useCatalog"
+import { toggleUserFavorite } from "@/lib/data/repository"
+import { useCatalog } from "@/lib/data/useCatalog"
 import { lowestPrice } from "@/lib/data"
 import { toman } from "@/lib/utils"
 
 export default function FavoritesPage() {
-  const { user, publicProfile, refreshProfile } = useFirebase()
+  const { user, publicProfile, refreshProfile } = useSession()
   const { products } = useCatalog()
   const [busyId, setBusyId] = useState("")
 

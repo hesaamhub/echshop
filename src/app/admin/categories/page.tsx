@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react"
 import { Badge, Button, Card, Field, Table, Td } from "@/components/panel/Ui"
-import { deleteCategory, fetchCategories, upsertCategory } from "@/lib/firebase/repository"
+import { deleteCategory, fetchCategories, upsertCategory } from "@/lib/data/repository"
 import type { Category } from "@/lib/types"
 import { toman } from "@/lib/utils"
 

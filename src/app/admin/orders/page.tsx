@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react"
 import { AdminTableSkeleton } from "@/components/panel/AdminSkeletons"
 import { Badge, Button, Card, Table, Td } from "@/components/panel/Ui"
-import { deliverOrderAsAdmin, fetchAllOrders, type FirestoreOrder } from "@/lib/firebase/repository"
+import { deliverOrderAsAdmin, fetchAllOrders, type DbOrder } from "@/lib/data/repository"
 import { deliveryLabels, orderStatusLabels, type OrderStatus } from "@/lib/types"
 import { resolveLoadingPhase } from "@/lib/ui/loadingState"
 import { faDate, toman } from "@/lib/utils"
@@ -17,7 +17,7 @@ const statusTone = {
 } as const
 
 export default function AdminOrdersPage() {
-  const [orders, setOrders] = useState<FirestoreOrder[]>([])
+  const [orders, setOrders] = useState<DbOrder[]>([])
   const [filter, setFilter] = useState<"all" | OrderStatus>("all")
   const [selectedOrderId, setSelectedOrderId] = useState("")
   const [status, setStatus] = useState<OrderStatus>("delivered")
@@ -46,7 +46,7 @@ export default function AdminOrdersPage() {
     void load()
   }, [load])
 
-  function selectOrder(order: FirestoreOrder) {
+  function selectOrder(order: DbOrder) {
     setSelectedOrderId(order.id)
     setStatus(order.status === "pending" || order.status === "paid" ? "delivered" : order.status)
     setCredentialsText(order.deliveryCredentialsText ?? "")

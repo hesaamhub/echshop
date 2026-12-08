@@ -7,8 +7,8 @@ import {
   deleteInventoryItem,
   fetchInventoryItems,
   fetchProducts,
-  type FirestoreInventoryItem,
-} from "@/lib/firebase/repository"
+  type DbInventoryItem,
+} from "@/lib/data/repository"
 import { deliveryLabels, type Product } from "@/lib/types"
 import { toman } from "@/lib/utils"
 
@@ -19,7 +19,7 @@ const statusMeta = {
 } as const
 
 export default function AdminInventoryPage() {
-  const [items, setItems] = useState<FirestoreInventoryItem[]>([])
+  const [items, setItems] = useState<DbInventoryItem[]>([])
   const [products, setProducts] = useState<Product[]>([])
   const [selectedProductId, setSelectedProductId] = useState("")
   const [selectedPlanId, setSelectedPlanId] = useState("")

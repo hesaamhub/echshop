@@ -37,3 +37,31 @@ test("hasVisibleRichText rejects empty formatting tags", () => {
   assert.equal(hasVisibleRichText("<p><br /></p><div>   </div>"), false)
   assert.equal(hasVisibleRichText("<p>متن معتبر</p>"), true)
 })
+
+test("hardenHtml neutralizes event handlers, javascript: URLs and raw SVG payloads", async () => {
+  const { hardenHtml, toDisplayHtml } = await import("./richText")
+
+  const hostile = [
+    '<p onclick="steal()">سلام</p>',
+    '<img src=x onerror="alert(1)">',
+    '<a href="javascript:alert(1)">کلیک</a>',
+    '<svg><script>alert(1)</script></svg>',
+    '<style>body{display:none}</style>',
+    '<iframe src="https://evil.example"></iframe>',
+  ].join("")
+
+  const cleaned = hardenHtml(hostile)
+  assert.ok(!cleaned.toLowerCase().includes("onclick"))
+  assert.ok(!cleaned.toLowerCase().includes("onerror"))
+  assert.ok(!cleaned.toLowerCase().includes("javascript:"))
+  assert.ok(!cleaned.toLowerCase().includes("<img"))
+  assert.ok(!cleaned.toLowerCase().includes("<iframe"))
+  assert.ok(!cleaned.toLowerCase().includes("<style"))
+  assert.ok(!cleaned.toLowerCase().includes("<svg"))
+  assert.ok(cleaned.includes("سلام"))
+
+  const display = toDisplayHtml(hostile)
+  assert.ok(!display.toLowerCase().includes("onerror"))
+  assert.ok(!display.toLowerCase().includes("javascript:"))
+  assert.ok(!display.toLowerCase().includes("<iframe"))
+})

@@ -9,7 +9,7 @@ import {
   ProductGridSkeleton,
   ProductListTransitionOverlay,
 } from "@/components/site/ProductListSkeleton"
-import { useCatalog } from "@/lib/firebase/useCatalog"
+import { useCatalog } from "@/lib/data/useCatalog"
 import { resolveLoadingPhase } from "@/lib/ui/loadingState"
 import { deliveryLabels, type Category, type DeliveryMethod, type Product } from "@/lib/types"
 import { cn, num } from "@/lib/utils"

@@ -3,10 +3,10 @@
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { Check, Copy } from "lucide-react"
-import { useFirebase } from "@/components/providers/FirebaseProvider"
+import { useSession } from "@/components/providers/SessionProvider"
 import OrderStatusTracker from "@/components/panel/OrderStatusTracker"
 import { Badge, Card } from "@/components/panel/Ui"
-import { fetchUserOrders, type FirestoreOrder } from "@/lib/firebase/repository"
+import { fetchUserOrders, type DbOrder } from "@/lib/data/repository"
 import { deliveryLabels, orderStatusLabels, type OrderStatus } from "@/lib/types"
 import { faDate, toman } from "@/lib/utils"
 
@@ -19,8 +19,8 @@ const statusTone = {
 } as const
 
 export default function OrdersPage() {
-  const { user } = useFirebase()
-  const [orders, setOrders] = useState<FirestoreOrder[]>([])
+  const { user } = useSession()
+  const [orders, setOrders] = useState<DbOrder[]>([])
   const [filter, setFilter] = useState<"all" | OrderStatus>("all")
   const [loading, setLoading] = useState(true)
   const [copiedOrderId, setCopiedOrderId] = useState<string | null>(null)

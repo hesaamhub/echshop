@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react"
 import { Badge, Button, Card, Field, Table, Td } from "@/components/panel/Ui"
-import { deletePost, fetchPosts, upsertPost } from "@/lib/firebase/repository"
+import { deletePost, fetchPosts, upsertPost } from "@/lib/data/repository"
 import type { Post } from "@/lib/types"
 import { faDate } from "@/lib/utils"
 
